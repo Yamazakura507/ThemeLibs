@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<theme:ThemePage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:theme="clr-namespace:Theme.Maui.Pages;assembly=Theme.Maui"
+    x:Class="Theme.Maui.Pages.Settings.SettingsHomePage"
+    Title="Настройки"
+    ShowHeader="False">
+    <Grid x:Name="Workspace" ColumnDefinitions="232,*" ColumnSpacing="16"
+          Padding="0" RowDefinitions="*">
+        <Border x:Name="NavigationPanel" Grid.Column="0" Padding="12,16"
+                Background="{DynamicResource Theme.Brushes.Surface}"
+                Stroke="{DynamicResource Theme.Colors.Border}" StrokeThickness="1"
+                StrokeShape="RoundRectangle 22">
+            <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                    <VerticalStackLayout x:Name="NavigationHeader" Grid.Column="0" Spacing="4" Padding="5,2,5,8">
+                        <Label Text="СТУДИЯ ТЕМ" FontSize="9" CharacterSpacing="2"
+                               TextColor="{DynamicResource Theme.Colors.Accent}" />
+                        <Label Text="Настройки" FontSize="22" FontAttributes="Bold" />
+                        <Label Text="Персонализация приложения" FontSize="10"
+                               TextColor="{DynamicResource Theme.Colors.Muted}" />
+                    </VerticalStackLayout>
+                    <Button x:Name="CollapseSidebarButton" Grid.Column="1" Text="‹"
+                            Clicked="OnCollapseSidebarClicked" Padding="4,2"
+                            WidthRequest="30" HeightRequest="34" FontSize="18"
+                            Background="{DynamicResource Theme.Brushes.SurfaceElevated}"
+                            TextColor="{DynamicResource Theme.Colors.Text}"
+                            CornerRadius="10" VerticalOptions="Center" HorizontalOptions="End" />
+                </Grid>
+                <BoxView Grid.Row="1" HeightRequest="1"
+                         Color="{DynamicResource Theme.Colors.Border}" />
+                <VerticalStackLayout x:Name="NavigationItems" Grid.Row="2" Spacing="7" />
+                <Button x:Name="HomeButton" Grid.Row="3" Text="← На главную"
+                        Clicked="OnHomeClicked"
+                        Background="{DynamicResource Theme.Brushes.SurfaceElevated}"
+                        TextColor="{DynamicResource Theme.Colors.Text}" FontSize="12"
+                        CornerRadius="12" HeightRequest="36" />
+            </Grid>
+        </Border>
+        <ContentView x:Name="SectionHost" Grid.Column="1" />
+
+    </Grid>
+</theme:ThemePage>

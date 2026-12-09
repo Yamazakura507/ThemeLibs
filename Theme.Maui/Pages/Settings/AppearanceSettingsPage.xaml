@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<theme:ThemePage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:theme="clr-namespace:Theme.Maui.Pages;assembly=Theme.Maui"
+    x:Class="Theme.Maui.Pages.Settings.AppearanceSettingsPage"
+    Title="Внешний вид"
+    ShowHeader="False">
+    <Grid x:Name="PageRoot" />
+</theme:ThemePage>

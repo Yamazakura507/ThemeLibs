@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+<defs>
+ <linearGradient id="page" x1="13" y1="8" x2="78" y2="84" gradientUnits="userSpaceOnUse"><stop stop-color="#D2A0FF"/><stop offset=".48" stop-color="#7F78FF"/><stop offset="1" stop-color="#2ED7E8"/></linearGradient>
+ <linearGradient id="screen" x1="24" y1="31" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#9AF1FF"/></linearGradient>
+ <linearGradient id="badge" x1="57" y1="54" x2="91" y2="91" gradientUnits="userSpaceOnUse"><stop stop-color="#A98AFF"/><stop offset="1" stop-color="#24CDE6"/></linearGradient>
+</defs>
+<path d="M22 9h30l20 20v40a10 10 0 0 1-10 10H22A10 10 0 0 1 12 69V19A10 10 0 0 1 22 9Z" fill="#17213B" stroke="url(#page)" stroke-width="4" stroke-linejoin="round"/>
+<path d="M52 10v12a7 7 0 0 0 7 7h12" fill="none" stroke="url(#page)" stroke-width="4"/>
+<rect x="22" y="33" width="41" height="29" rx="7" fill="#202B58" stroke="url(#screen)" stroke-width="3"/>
+<path d="m39 40 14 7.5L39 55Z" fill="url(#screen)" stroke="#E8FDFF" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M25 69h28" stroke="#55DAF0" stroke-width="3" stroke-linecap="round"/><circle cx="35" cy="69" r="3" fill="#D9FBFF"/>
+<circle cx="72" cy="72" r="22" fill="#1C2A50" fill-opacity=".28"/>
+  <circle cx="72" cy="72" r="19" fill="#1C2A50"/><circle cx="72" cy="72" r="16.5" fill="url(#badge)" stroke="#D8F7FF" stroke-width="1.6"/>
+<path d="M72 63.5v17M63.5 72h17" stroke="white" stroke-width="4" stroke-linecap="round"/>
+</svg>

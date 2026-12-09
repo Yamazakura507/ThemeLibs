@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Theme.Controls.Maui;assembly=Theme.Controls.Maui"
+    x:Class="ThemeAudio.Maui.Controls.ThemeAudioPlayerView">
+    <Border Padding="9,7"
+            BackgroundColor="{DynamicResource Theme.Colors.HeaderBackground}"
+            Stroke="{DynamicResource Theme.Colors.Border}"
+            StrokeThickness="1"
+            StrokeShape="RoundRectangle 16">
+        <Grid RowDefinitions="Auto,Auto" RowSpacing="6">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <VerticalStackLayout Spacing="0" VerticalOptions="Center">
+                    <Label x:Name="PageTitleLabel" Text="Тема" FontSize="14" FontAttributes="Bold" />
+                    <Label Text="ПРОИГРЫВАТЕЛЬ" FontSize="7.5"
+                           CharacterSpacing="1.1" TextColor="{DynamicResource Theme.Colors.Muted}" />
+                </VerticalStackLayout>
+                <HorizontalStackLayout Grid.Column="1" Spacing="7" VerticalOptions="Center">
+                    <Label x:Name="AudioModeBadge" Text="АУДИОТЕМА"
+                           FontSize="8" CharacterSpacing="1"
+                           TextColor="{DynamicResource Theme.Colors.Accent}"
+                           VerticalOptions="Center" IsVisible="False" />
+                    <Button x:Name="PlayerExpandButton" Text="+"
+                            Clicked="OnPlayerExpandClicked"
+                            Padding="4,0" WidthRequest="30" HeightRequest="28"
+                            MinimumWidthRequest="30" MinimumHeightRequest="28"
+                            FontSize="16" CornerRadius="9"
+                            BackgroundColor="{DynamicResource Theme.Colors.SurfaceElevated}"
+                            TextColor="{DynamicResource Theme.Colors.Text}" IsVisible="False" />
+                </HorizontalStackLayout>
+            </Grid>
+            <Grid x:Name="AudioControlsPanel" Grid.Row="1"
+                  ColumnDefinitions="44,*,Auto" ColumnSpacing="8"
+                  RowDefinitions="Auto,Auto" RowSpacing="4" IsVisible="False">
+                <Border WidthRequest="42" HeightRequest="42" StrokeThickness="0"
+                        StrokeShape="RoundRectangle 10"
+                        BackgroundColor="{DynamicResource Theme.Colors.SurfaceElevated}">
+                    <Image x:Name="TrackArtwork" Aspect="AspectFill" />
+                </Border>
+                <VerticalStackLayout Grid.Column="1" Spacing="0" VerticalOptions="Center">
+                    <Label x:Name="TrackTitleLabel" Text="Трек не выбран" FontSize="11"
+                           FontAttributes="Bold" LineBreakMode="TailTruncation" />
+                    <Label x:Name="TrackArtistLabel" Text="Выберите аудиофайл" FontSize="9"
+                           TextColor="{DynamicResource Theme.Colors.Muted}" LineBreakMode="TailTruncation" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="5">
+                        <controls:ThemeSlider x:Name="SeekSlider" Minimum="0" Maximum="1" Value="0"
+                                HeightRequest="19"
+                                 AccentColor="{DynamicResource Theme.Colors.Accent}"
+                                ValueChanged="OnSeekValueChanged" />
+                        <Label x:Name="TimeLabel" Grid.Column="1" Text="00:00 / 00:00"
+                               FontSize="8" VerticalOptions="Center"
+                               TextColor="{DynamicResource Theme.Colors.Muted}" />
+                    </Grid>
+                </VerticalStackLayout>
+                <HorizontalStackLayout Grid.Column="2" Spacing="3" VerticalOptions="Center">
+                    <Button Text="◀" Clicked="OnPreviousClicked" Padding="5,3"
+                            MinimumWidthRequest="29" MinimumHeightRequest="30"
+                            FontSize="10" CornerRadius="9" />
+                    <Button x:Name="PlayPauseButton" Text="▶" Clicked="OnPlayPauseClicked"
+                            Padding="5,3" MinimumWidthRequest="34" MinimumHeightRequest="34"
+                            FontSize="11" CornerRadius="10" />
+                    <Button Text="■" Clicked="OnStopClicked" Padding="5,3"
+                            MinimumWidthRequest="29" MinimumHeightRequest="30"
+                            FontSize="10" CornerRadius="9"
+                            BackgroundColor="{DynamicResource Theme.Colors.SurfaceElevated}"
+                            TextColor="{DynamicResource Theme.Colors.Text}" />
+                    <Button Text="▶|" Clicked="OnNextClicked" Padding="5,3"
+                            MinimumWidthRequest="29" MinimumHeightRequest="30"
+                            FontSize="10" CornerRadius="9"
+                            BackgroundColor="{DynamicResource Theme.Colors.SurfaceElevated}"
+                            TextColor="{DynamicResource Theme.Colors.Text}" />
+                </HorizontalStackLayout>
+                <Grid Grid.Row="1" Grid.ColumnSpan="3"
+                      ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <Button x:Name="MuteButton" Text="♪" Clicked="OnMuteClicked"
+                            Grid.Column="0" Padding="3,0"
+                            MinimumWidthRequest="30" MinimumHeightRequest="28"
+                            FontSize="14" CornerRadius="8"
+                            BackgroundColor="{DynamicResource Theme.Colors.SurfaceElevated}"
+                            TextColor="{DynamicResource Theme.Colors.Text}" />
+                    <controls:ThemeSlider x:Name="VolumeSlider" Grid.Column="1"
+                            Minimum="0" Maximum="1" Value="0.8" HeightRequest="19"
+                             AccentColor="{DynamicResource Theme.Colors.Accent}"
+                            ValueChanged="OnVolumeChanged" />
+                    <Button x:Name="RepeatButton" Grid.Column="2" Text="↻"
+                            Clicked="OnRepeatClicked" Padding="4,0"
+                            MinimumWidthRequest="30" MinimumHeightRequest="28"
+                            FontSize="14" CornerRadius="8"
+                            BackgroundColor="{DynamicResource Theme.Colors.SurfaceElevated}"
+                            TextColor="{DynamicResource Theme.Colors.Text}" />
+                </Grid>
+            </Grid>
+        </Grid>
+    </Border>
+</ContentView>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="Theme.Maui.Controls.SettingsSliderRow">
+    <VerticalStackLayout Spacing="0">
+        <Grid ColumnDefinitions="*,Auto">
+            <Label x:Name="TitleLabel" FontSize="11" />
+            <Label x:Name="ValueLabel" Grid.Column="1" FontSize="10" />
+        </Grid>
+        <Slider x:Name="ValueSlider" ValueChanged="OnSliderValueChanged" />
+    </VerticalStackLayout>
+</ContentView>

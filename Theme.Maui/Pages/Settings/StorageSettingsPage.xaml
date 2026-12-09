@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<theme:ThemePage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:theme="clr-namespace:Theme.Maui.Pages;assembly=Theme.Maui"
+    x:Class="Theme.Maui.Pages.Settings.StorageSettingsPage"
+    Title="Место хранения"
+    ShowHeader="False">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12" Padding="2,4">
+        <VerticalStackLayout Spacing="3">
+            <Label Text="Место хранения" FontSize="24" FontAttributes="Bold" />
+            <Label Text="Расположение библиотеки и контроль использования пространства."
+                   FontSize="11" TextColor="{DynamicResource Theme.Colors.Muted}" />
+        </VerticalStackLayout>
+        <HorizontalStackLayout x:Name="StorageTabs" Grid.Row="1" Spacing="7" />
+        <Grid x:Name="ContentArea" Grid.Row="2">
+            <ScrollView x:Name="FolderScroll" IsVisible="True">
+                <Border x:Name="FolderCard" Padding="15" Background="{DynamicResource Theme.Brushes.Surface}"
+                        Stroke="{DynamicResource Theme.Colors.Border}" StrokeThickness="1"
+                        StrokeShape="RoundRectangle 18">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="ТЕКУЩАЯ ПАПКА" FontSize="9" CharacterSpacing="1.5"
+                               TextColor="{DynamicResource Theme.Colors.Muted}" />
+                        <Label x:Name="CurrentFolderLabel" Text="…" FontSize="13"
+                               LineBreakMode="CharacterWrap" />
+                        <Entry x:Name="StoragePathEntry" Placeholder="Полный путь к папке" />
+                        <Button Text="Применить папку" Clicked="OnApplyFolderClicked" />
+                        <Button Text="Вернуть папку приложения" Clicked="OnResetFolderClicked"
+                                Background="{DynamicResource Theme.Brushes.SurfaceElevated}"
+                                TextColor="{DynamicResource Theme.Colors.Text}" />
+                        <Label Text="Новые фоновые файлы копируются в выбранную папку. Уже добавленные в тему файлы автоматически не перемещаются."
+                               FontSize="11" TextColor="{DynamicResource Theme.Colors.Muted}" />
+                    </VerticalStackLayout>
+                </Border>
+            </ScrollView>
+
+            <ScrollView x:Name="UsageScroll" IsVisible="False">
+                <Border x:Name="UsageCard" Padding="15" Background="{DynamicResource Theme.Brushes.Surface}"
+                        Stroke="{DynamicResource Theme.Colors.Border}" StrokeThickness="1"
+                        StrokeShape="RoundRectangle 18">
+                    <VerticalStackLayout Spacing="11">
+                        <Label Text="ИСПОЛЬЗОВАНИЕ МЕСТА" FontSize="9" CharacterSpacing="1.5"
+                               TextColor="{DynamicResource Theme.Colors.Muted}" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Файлов в папке" FontSize="12" />
+                            <Label x:Name="FileCountLabel" Grid.Column="1" Text="0" FontSize="12" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Занято" FontSize="12" />
+                            <Label x:Name="StorageSizeLabel" Grid.Column="1" Text="0 Б" FontSize="12" />
+                        </Grid>
+                        <Button Text="Обновить сведения" Clicked="OnRefreshClicked"
+                                Background="{DynamicResource Theme.Brushes.SurfaceElevated}"
+                                TextColor="{DynamicResource Theme.Colors.Text}" />
+                    </VerticalStackLayout>
+                </Border>
+            </ScrollView>
+
+            <ScrollView x:Name="InfoScroll" IsVisible="False">
+                <Border x:Name="HelpCard" Padding="15" Background="{DynamicResource Theme.Brushes.Surface}"
+                        Stroke="{DynamicResource Theme.Colors.Border}" StrokeThickness="1"
+                        StrokeShape="RoundRectangle 18">
+                    <VerticalStackLayout Spacing="7">
+                        <Label Text="РАБОТА С ХРАНИЛИЩЕМ" FontSize="9" CharacterSpacing="1.5"
+                               TextColor="{DynamicResource Theme.Colors.Accent}" />
+                        <Label Text="Новые изображения, видео и аудиофайлы копируются в выбранную папку. Изменение папки не перемещает уже импортированные файлы."
+                               FontSize="12" />
+                        <Label Text="На Android используйте папку, к которой приложение имеет постоянный доступ. Доступ к внешним каталогам зависит от системных разрешений."
+                               FontSize="11" TextColor="{DynamicResource Theme.Colors.Muted}" />
+                    </VerticalStackLayout>
+                </Border>
+            </ScrollView>
+        </Grid>
+        <Label x:Name="StatusLabel" Grid.Row="3" VerticalOptions="Center" FontSize="11"
+               TextColor="{DynamicResource Theme.Colors.Success}" />
+    </Grid>
+</theme:ThemePage>

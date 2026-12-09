@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:video="clr-namespace:Theme.Maui.Controls"
+    xmlns:effects="clr-namespace:ThemeEffects.Maui.Views;assembly=ThemeEffects.Maui"
+    xmlns:audio="clr-namespace:ThemeAudio.Maui.Controls;assembly=ThemeAudio.Maui"
+    x:Class="Theme.Maui.Controls.ThemePageShell">
+    <Grid x:Name="Root">
+        <Image x:Name="BackgroundImage" Aspect="AspectFill" IsVisible="False" IsAnimationPlaying="True" />
+        <video:ThemeVideoView x:Name="BackgroundVideo" IsVisible="False" InputTransparent="True"
+                             IsLooping="True" IsMuted="True" />
+        <video:ThemeVideoView x:Name="AudioMediaSource" IsVisible="False" InputTransparent="True"
+                             IsLooping="True" IsMuted="False" WidthRequest="2" HeightRequest="2"
+                             Opacity="0.01" HorizontalOptions="Start" VerticalOptions="Start" />
+        <WebView x:Name="YouTubeAudioSource" IsVisible="False" InputTransparent="True"
+                 WidthRequest="210" HeightRequest="210" Opacity="0.01"
+                 HorizontalOptions="Start" VerticalOptions="Start" />
+        <WebView x:Name="YouTubeBackground" IsVisible="False" InputTransparent="True"
+                 HorizontalOptions="Fill" VerticalOptions="Fill" />
+        <effects:ThemeEffectsView x:Name="EffectsLayer" />
+        <audio:AudioVisualizerView x:Name="AudioVisualizer" InputTransparent="True" />
+        <BoxView x:Name="ThemeOverlay" BackgroundColor="{DynamicResource Theme.Colors.Overlay}" InputTransparent="True" />
+        <Grid Padding="14" RowDefinitions="Auto,*" RowSpacing="12">
+            <audio:ThemeAudioPlayerView x:Name="AudioPlayer" />
+            <ContentView x:Name="PageContent" Grid.Row="1" />
+        </Grid>
+        <ActivityIndicator x:Name="LoadingIndicator" IsVisible="False" IsRunning="False"
+                           HorizontalOptions="Center" VerticalOptions="Center" />
+    </Grid>
+</ContentView>

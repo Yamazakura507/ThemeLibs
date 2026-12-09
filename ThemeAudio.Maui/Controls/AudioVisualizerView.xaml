@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="ThemeAudio.Maui.Controls.AudioVisualizerView">
+    <AbsoluteLayout x:Name="Root" HorizontalOptions="Fill" VerticalOptions="Fill">
+        <Image x:Name="ArtworkImage" Aspect="AspectFill" Opacity="0"
+               AbsoluteLayout.LayoutBounds="0,0,1,1"
+               AbsoluteLayout.LayoutFlags="All" />
+        <GraphicsView x:Name="Canvas" InputTransparent="True"
+                      AbsoluteLayout.LayoutBounds="0,0,1,1"
+                      AbsoluteLayout.LayoutFlags="All" />
+        <Border x:Name="ArtworkBadge" IsVisible="False" Padding="0"
+                Stroke="{DynamicResource Theme.Colors.Accent}" StrokeThickness="1.5"
+                StrokeShape="RoundRectangle 20"
+                AbsoluteLayout.LayoutBounds="0.5,0.5,112,112"
+                AbsoluteLayout.LayoutFlags="PositionProportional">
+            <Image x:Name="ArtworkBadgeImage" Aspect="AspectFill" />
+        </Border>
+    </AbsoluteLayout>
+</ContentView>

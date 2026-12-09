@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<pages:ThemePage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:pages="clr-namespace:Theme.Maui.Pages"
+    xmlns:controls="clr-namespace:Theme.Maui.Controls"
+    xmlns:tc="clr-namespace:Theme.Controls.Maui;assembly=Theme.Controls.Maui"
+    x:Class="Theme.Maui.Pages.Settings.InterfaceSettingsPage">
+    <Grid RowDefinitions="Auto,*" RowSpacing="10">
+        <HorizontalStackLayout Spacing="8">
+            <Button
+                x:Name="EffectsTabButton"
+                Text="Эффекты"
+                FontSize="12"
+                CornerRadius="10"
+                Padding="14,7"
+                Clicked="OnEffectsTabClicked" />
+            <Button
+                x:Name="TextTabButton"
+                Text="Текст"
+                FontSize="12"
+                CornerRadius="10"
+                Padding="14,7"
+                Clicked="OnTextTabClicked" />
+        </HorizontalStackLayout>
+
+        <ScrollView x:Name="EffectsTab" Grid.Row="1" VerticalScrollBarVisibility="Never">
+            <VerticalStackLayout Spacing="12" Padding="2,4,2,14">
+                <Label Text="Интерфейс" FontSize="23" FontAttributes="Bold" />
+                <Label Text="Выберите единый стиль интерактивных элементов и визуальные эффекты." FontSize="11" />
+                <Label Text="Вариант контролов" FontSize="12" FontAttributes="Bold" />
+                <Picker
+                    x:Name="ControlVariantPicker"
+                    SemanticProperties.Description="Вариант контролов"
+                    SelectedIndexChanged="OnControlVariantChanged">
+                    <Picker.ItemsSource>
+                        <x:Array Type="{x:Type x:String}">
+                            <x:String>Minimal</x:String>
+                            <x:String>Rounded</x:String>
+                            <x:String>Glass</x:String>
+                            <x:String>Candy</x:String>
+                        </x:Array>
+                    </Picker.ItemsSource>
+                </Picker>
+
+                <controls:SettingsToggleCard
+                    x:Name="CandyCard"
+                    Title="Candy"
+                    Description="Мягкие градиенты и округлые формы."
+                    ToggleText="Включить"
+                    CheckedChanged="OnInterfaceToggleChanged" />
+                <controls:SettingsSliderCard
+                    x:Name="CandyStrengthCard"
+                    Title="Выраженность Candy"
+                    RangeHint="0–100 %"
+                    Minimum="0"
+                    Maximum="1"
+                    ValueChanged="OnInterfaceSliderChanged" />
+
+                <controls:SettingsToggleCard
+                    x:Name="GlassCard"
+                    Title="Стекло"
+                    Description="Полупрозрачные панели и тонкие обводки."
+                    ToggleText="Включить"
+                    CheckedChanged="OnInterfaceToggleChanged" />
+                <controls:SettingsSliderCard
+                    x:Name="GlassOpacityCard"
+                    Title="Прозрачность стекла"
+                    RangeHint="20–100 %"
+                    Minimum="0.2"
+                    Maximum="1"
+                    ValueChanged="OnInterfaceSliderChanged" />
+
+                <controls:SettingsToggleCard
+                    x:Name="DepthCard"
+                    Title="Объёмность"
+                    Description="Тени и разделение визуальных уровней."
+                    ToggleText="Включить"
+                    CheckedChanged="OnInterfaceToggleChanged" />
+                <controls:SettingsSliderCard
+                    x:Name="DepthStrengthCard"
+                    Title="Глубина и тень"
+                    RangeHint="0–100 %"
+                    Minimum="0"
+                    Maximum="1"
+                    ValueChanged="OnInterfaceSliderChanged" />
+
+                <controls:SettingsSliderCard
+                    x:Name="CornerRadiusCard"
+                    Title="Скругление элементов"
+                    RangeHint="6–32"
+                    Minimum="6"
+                    Maximum="32"
+                    ValueChanged="OnInterfaceSliderChanged" />
+
+                <Label x:Name="StatusLabel" FontSize="10" TextColor="{DynamicResource Theme.Colors.Success}" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <ScrollView x:Name="TextTab" Grid.Row="1" IsVisible="False" VerticalScrollBarVisibility="Never">
+            <VerticalStackLayout Spacing="10" Padding="2,4,2,14">
+                <Label Text="Текст" FontSize="23" FontAttributes="Bold" />
+                <Label Text="Используется системный шрифт устройства. Настройки сохраняются в профиле темы." FontSize="11" />
+                <Label Text="Размер шрифта" FontSize="12" />
+                <tc:ThemeSlider
+                    x:Name="TextSizeSlider"
+                    Minimum="8"
+                    Maximum="48"
+                    Value="14"
+                    SemanticProperties.Description="Размер шрифта"
+                    ValueChanged="OnTextSliderChanged" />
+                <tc:ThemeCheckBox x:Name="BoldCheck" Text="Полужирный" CheckedChanged="OnTextToggleChanged" />
+                <tc:ThemeCheckBox x:Name="ItalicCheck" Text="Курсив" CheckedChanged="OnTextToggleChanged" />
+                <tc:ThemeCheckBox x:Name="UnderlineCheck" Text="Подчёркивание" CheckedChanged="OnTextToggleChanged" />
+                <tc:ThemeCheckBox x:Name="StrikeCheck" Text="Зачёркивание" CheckedChanged="OnTextToggleChanged" />
+                <tc:ThemeCheckBox x:Name="ShakeCheck" Text="Эффект дрожания" CheckedChanged="OnTextToggleChanged" />
+                <Label Text="Интенсивность дрожания" FontSize="11" />
+                <tc:ThemeSlider
+                    x:Name="ShakeIntensitySlider"
+                    Minimum="0"
+                    Maximum="1"
+                    Value="0.35"
+                    SemanticProperties.Description="Интенсивность дрожания"
+                    ValueChanged="OnTextSliderChanged" />
+                <Border
+                    x:Name="PreviewCard"
+                    Padding="16"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 14"
+                    Background="{DynamicResource Theme.Brushes.SurfaceElevated}"
+                    Stroke="{DynamicResource Theme.Colors.Border}">
+                    <Label x:Name="PreviewLabel" Text="Пример текста интерфейса" FontSize="14" FontFamily="{x:Null}" />
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</pages:ThemePage>

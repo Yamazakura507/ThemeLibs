@@ -1,0 +1,95 @@
+using CommunityToolkit.Maui.Core;
+using CommunityToolkit.Maui.Views;
+
+namespace Theme.Maui.Controls;
+
+public partial class ThemeHeaderView : ContentView
+{
+    public ThemeHeaderView()
+    {
+        InitializeComponent();
+
+        AudioPlayer.PositionChanged += OnPositionChanged;
+        AudioPlayer.StateChanged += OnStateChanged;
+        AudioPlayer.MediaEnded += OnMediaEnded;
+    }
+
+    public event EventHandler? PlaybackChanged;
+
+    public TimeSpan PlaybackPosition => AudioPlayer.Position;
+
+    public bool IsPlaying => AudioPlayer.CurrentState == MediaElementState.Playing;
+
+    public void SetPageTitle(string? title) => PageTitleLabel.Text = string.IsNullOrWhiteSpace(title) ? "Приложение" : title;
+
+    public void SetAudioMode(bool enabled) 
+    {
+        AudioControlsPanel.IsVisible = enabled;
+        AudioModeBadge.IsVisible = enabled;
+    }
+
+    public void SetAudioSource(MediaSource? source, string? title)
+    {
+        AudioPlayer.Stop();
+        AudioPlayer.Source = source;
+        AudioTitleLabel.Text = string.IsNullOrWhiteSpace(title) ? "Трек не выбран" : title;
+        PlaybackTimeLabel.Text = "00:00";
+        PlayPauseButton.Text = "▶";
+
+        PlaybackChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void Play()
+    {
+        if (AudioPlayer.Source is null) return;
+
+        AudioPlayer.Play();
+
+        PlayPauseButton.Text = "Ⅱ";
+
+        PlaybackChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void Pause()
+    {
+        AudioPlayer.Pause();
+
+        PlayPauseButton.Text = "▶";
+
+        PlaybackChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void Stop()
+    {
+        AudioPlayer.Stop();
+
+        PlayPauseButton.Text = "▶";
+        PlaybackTimeLabel.Text = "00:00";
+
+        PlaybackChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnPlayPauseClicked(object? sender, EventArgs e)
+    {
+        if (IsPlaying) Pause();
+        else Play();
+    }
+
+    private void OnStopClicked(object? sender, EventArgs e) => Stop();
+
+    private void OnPositionChanged(object? sender, MediaPositionChangedEventArgs e)
+    {
+        PlaybackTimeLabel.Text = e.Position.ToString(@"mm\:ss");
+
+        PlaybackChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnStateChanged(object? sender, MediaStateChangedEventArgs e) => PlaybackChanged?.Invoke(this, EventArgs.Empty);
+
+    private void OnMediaEnded(object? sender, EventArgs e)
+    {
+        PlayPauseButton.Text = "▶";
+
+        PlaybackChanged?.Invoke(this, EventArgs.Empty);
+    }
+}

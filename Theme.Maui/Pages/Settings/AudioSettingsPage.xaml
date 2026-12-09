@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<theme:ThemePage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:theme="clr-namespace:Theme.Maui.Pages;assembly=Theme.Maui"
+    xmlns:audio="clr-namespace:ThemeAudio.Maui.Controls;assembly=ThemeAudio.Maui"
+    xmlns:controls="clr-namespace:Theme.Maui.Controls;assembly=Theme.Maui"
+    x:Class="Theme.Maui.Pages.Settings.AudioSettingsPage"
+    Title="Аудиоплеер и визуализатор">
+    <ScrollView>
+        <VerticalStackLayout Padding="2,6,2,22" Spacing="14">
+            <VerticalStackLayout Spacing="3">
+                <Label Text="Аудио и визуализатор" FontSize="25" FontAttributes="Bold" />
+                <Label Text="Плеер читает метаданные и обложку альбома из аудиофайла."
+                       FontSize="12" TextColor="{DynamicResource Theme.Colors.Muted}" />
+            </VerticalStackLayout>
+
+            <Border Padding="12" Background="{DynamicResource Theme.Brushes.Surface}"
+                    Stroke="{DynamicResource Theme.Colors.Border}" StrokeThickness="1"
+                    StrokeShape="RoundRectangle 16">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="ИСТОЧНИК АУДИО" FontSize="9" CharacterSpacing="1.5"
+                           TextColor="{DynamicResource Theme.Colors.Muted}" />
+                    <ContentView x:Name="AudioSourceModeHost" />
+                    <Entry x:Name="YouTubeSourceEntry" Placeholder="Ссылка на YouTube для аудио"
+                           IsVisible="False" Keyboard="Url" />
+
+                </VerticalStackLayout>
+            </Border>
+
+            <audio:ThemeAudioPlayerView x:Name="InlineAudioPlayer" />
+            <WebView x:Name="InlineYouTubeAudioSource" IsVisible="True"
+                     InputTransparent="True" WidthRequest="2" HeightRequest="2"
+                     Opacity="0.01" HorizontalOptions="Start" VerticalOptions="Start" />
+            <controls:ThemeVideoView x:Name="InlineAudioVideoSource" IsVisible="False"
+                                     IsMuted="False" IsPlaying="False" IsLooping="True"
+                                     InputTransparent="True" WidthRequest="2" HeightRequest="2"
+                                     Opacity="0.01" HorizontalOptions="Start" VerticalOptions="Start" />
+
+            <Border x:Name="AudioFileSelector" Padding="12"
+                    Background="{DynamicResource Theme.Brushes.Surface}"
+                    Stroke="{DynamicResource Theme.Colors.Border}" StrokeThickness="1"
+                    StrokeShape="RoundRectangle 16">
+                <VerticalStackLayout Spacing="8">
+                    <Grid x:Name="AudioFileSelectRow" ColumnDefinitions="48,*,Auto" ColumnSpacing="10">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnChooseAudioClicked" />
+                        </Grid.GestureRecognizers>
+                        <Border WidthRequest="42" HeightRequest="42" StrokeThickness="0"
+                                StrokeShape="RoundRectangle 11"
+                                Background="{DynamicResource Theme.Brushes.SurfaceElevated}">
+                            <Image x:Name="ArtworkPreview" Aspect="AspectFill" Source="add_audio.png" />
+                        </Border>
+                        <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                            <Label x:Name="TrackTitleLabel" Text="Нажмите, чтобы выбрать аудиофайл"
+                                   FontSize="12" FontAttributes="Bold" LineBreakMode="TailTruncation" />
+                            <Label x:Name="TrackArtistLabel" Text="MP3, FLAC, WAV, AAC, MP4 и другие форматы"
+                                   FontSize="10" TextColor="{DynamicResource Theme.Colors.Muted}"
+                                   LineBreakMode="TailTruncation" />
+                            <Label x:Name="ArtworkStatusLabel" Text="Выбор файла откроется по нажатию на карточку"
+                                   FontSize="9" TextColor="{DynamicResource Theme.Colors.Accent}"
+                                   LineBreakMode="TailTruncation" />
+                        </VerticalStackLayout>
+                        <Label Grid.Column="2" Text="›" FontSize="25" VerticalOptions="Center"
+                               TextColor="{DynamicResource Theme.Colors.Accent}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+            <ContentView x:Name="AudioFormatsInlineHost" />
+
+            <Border x:Name="VisualizerSettingsPanel" Padding="14" Background="{DynamicResource Theme.Brushes.Surface}"
+                    Stroke="{DynamicResource Theme.Colors.Border}" StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="ВИЗУАЛИЗАТОР" FontSize="9" CharacterSpacing="1.5"
+                           TextColor="{DynamicResource Theme.Colors.Muted}" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Включить визуализатор" FontSize="12" VerticalOptions="Center" />
+                        <Switch x:Name="VisualizerEnabledSwitch" Grid.Column="1" IsToggled="True" />
+                    </Grid>
+                    <ContentView x:Name="VisualizerStyleHost" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Встраивать обложку альбома" FontSize="12" VerticalOptions="Center" />
+                        <Switch x:Name="EmbedArtworkSwitch" Grid.Column="1" IsToggled="False"
+                                IsEnabled="False" />
+                    </Grid>
+                    <ContentView x:Name="ArtworkPlacementHost" />
+                    <Grid ColumnDefinitions="*,Auto"><Label Text="Размер обложки" FontSize="12" /><Label x:Name="ArtworkSizeValue" Grid.Column="1" Text="28 %" FontSize="12" /></Grid>
+                    <Slider x:Name="ArtworkSizeSlider" Minimum="0.1" Maximum="0.8" Value="0.28" ValueChanged="OnArtworkSizeChanged" />
+                    <Grid ColumnDefinitions="*,Auto"><Label Text="Прозрачность обложки" FontSize="12" /><Label x:Name="ArtworkOpacityValue" Grid.Column="1" Text="22 %" FontSize="12" /></Grid>
+                    <Slider x:Name="ArtworkOpacitySlider" Minimum="0" Maximum="0.8" Value="0.22" ValueChanged="OnArtworkOpacityChanged" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border x:Name="SpectrumSettingsPanel" Padding="14" Background="{DynamicResource Theme.Brushes.Surface}"
+                    Stroke="{DynamicResource Theme.Colors.Border}" StrokeThickness="1"
+                    StrokeShape="RoundRectangle 18">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="ЧУВСТВИТЕЛЬНОСТЬ И ФОРМА" FontSize="9" CharacterSpacing="1.5"
+                           TextColor="{DynamicResource Theme.Colors.Muted}" />
+                    <Grid ColumnDefinitions="*,Auto"><Label Text="Чувствительность" FontSize="12" /><Label x:Name="SensitivityValue" Grid.Column="1" Text="1,0×" FontSize="12" /></Grid>
+                    <Slider x:Name="SensitivitySlider" Minimum="0.1" Maximum="3" Value="1" ValueChanged="OnSensitivityChanged" />
+                    <Grid ColumnDefinitions="*,Auto"><Label Text="Сглаживание" FontSize="12" /><Label x:Name="SmoothingValue" Grid.Column="1" Text="68 %" FontSize="12" /></Grid>
+                    <Slider x:Name="SmoothingSlider" Minimum="0" Maximum="0.95" Value="0.68" ValueChanged="OnSmoothingChanged" />
+                    <Grid ColumnDefinitions="*,Auto"><Label Text="Высота визуализатора" FontSize="12" /><Label x:Name="HeightValue" Grid.Column="1" Text="44 %" FontSize="12" /></Grid>
+                    <Slider x:Name="HeightSlider" Minimum="0.05" Maximum="0.9" Value="0.44" ValueChanged="OnHeightChanged" />
+                    <Grid ColumnDefinitions="*,Auto"><Label Text="Ширина столбцов" FontSize="12" /><Label x:Name="BarWidthValue" Grid.Column="1" Text="62 %" FontSize="12" /></Grid>
+                    <Slider x:Name="BarWidthSlider" Minimum="0.15" Maximum="0.95" Value="0.62" ValueChanged="OnBarWidthChanged" />
+                    <Grid ColumnDefinitions="*,Auto"><Label Text="Количество частотных полос" FontSize="12" /><Label x:Name="BandCountValue" Grid.Column="1" Text="32" FontSize="12" /></Grid>
+                    <Slider x:Name="BandCountSlider" Minimum="8" Maximum="64" Value="32" MinimumTrackColor="{DynamicResource Theme.Colors.Accent}"
+                            ValueChanged="OnBandCountChanged" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label x:Name="StatusLabel" FontSize="11" TextColor="{DynamicResource Theme.Colors.Success}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</theme:ThemePage>

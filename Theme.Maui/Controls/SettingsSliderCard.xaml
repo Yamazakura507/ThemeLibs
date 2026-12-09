@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Border
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:tc="clr-namespace:Theme.Controls.Maui;assembly=Theme.Controls.Maui"
+    x:Class="Theme.Maui.Controls.SettingsSliderCard"
+    Padding="12,8"
+    StrokeThickness="1"
+    StrokeShape="RoundRectangle 13"
+    Background="{DynamicResource Theme.Brushes.SurfaceElevated}"
+    Stroke="{DynamicResource Theme.Colors.Border}">
+    <VerticalStackLayout Spacing="4">
+        <Grid ColumnDefinitions="*,Auto">
+            <Label x:Name="TitleLabel" FontSize="11" />
+            <Label x:Name="HintLabel" Grid.Column="1" FontSize="9" TextColor="{DynamicResource Theme.Colors.Muted}" />
+        </Grid>
+        <tc:ThemeSlider x:Name="ValueSlider" ValueChanged="OnSliderValueChanged" />
+    </VerticalStackLayout>
+</Border>

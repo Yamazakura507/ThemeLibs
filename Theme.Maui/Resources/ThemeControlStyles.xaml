@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:theme="clr-namespace:Theme.Maui.Controls">
+
+    <Style TargetType="Label">
+        <Setter Property="TextColor" Value="{DynamicResource Theme.Colors.Text}" />
+        <Setter Property="FontFamily" Value="OpenSansRegular" />
+    </Style>
+    <Style TargetType="Button">
+        <Setter Property="BackgroundColor" Value="{DynamicResource Theme.Colors.Accent}" />
+        <Setter Property="TextColor" Value="White" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Theme.Metrics.CornerRadius}" />
+        <Setter Property="MinimumHeightRequest" Value="{DynamicResource Theme.Metrics.ControlHeight}" />
+        <Setter Property="Padding" Value="14,8" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="theme:ThemeShadow.IsEnabled" Value="{DynamicResource Theme.Interface.DepthEnabled}" />
+        <Setter Property="theme:ThemeShadow.Strength" Value="{DynamicResource Theme.Interface.DepthStrength}" />
+    </Style>
+    <Style TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Theme.Brushes.Surface}" />
+        <Setter Property="Stroke" Value="{DynamicResource Theme.Colors.Border}" />
+        <Setter Property="StrokeThickness" Value="{DynamicResource Theme.Metrics.BorderThickness}" />
+        <Setter Property="theme:ThemeShadow.IsEnabled" Value="{DynamicResource Theme.Interface.DepthEnabled}" />
+        <Setter Property="theme:ThemeShadow.Strength" Value="{DynamicResource Theme.Interface.DepthStrength}" />
+    </Style>
+    <Style TargetType="Picker">
+        <Setter Property="TextColor" Value="{DynamicResource Theme.Colors.Text}" />
+        <Setter Property="TitleColor" Value="{DynamicResource Theme.Colors.Muted}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Theme.Colors.Surface}" />
+        <Setter Property="MinimumHeightRequest" Value="{DynamicResource Theme.Metrics.ControlHeight}" />
+    </Style>
+    <Style TargetType="Entry">
+        <Setter Property="TextColor" Value="{DynamicResource Theme.Colors.Text}" />
+        <Setter Property="PlaceholderColor" Value="{DynamicResource Theme.Colors.Muted}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Theme.Colors.Surface}" />
+        <Setter Property="HeightRequest" Value="{DynamicResource Theme.Metrics.ControlHeight}" />
+    </Style>
+    <Style TargetType="Editor">
+        <Setter Property="TextColor" Value="{DynamicResource Theme.Colors.Text}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Theme.Colors.Surface}" />
+    </Style>
+    <Style TargetType="SearchBar">
+        <Setter Property="TextColor" Value="{DynamicResource Theme.Colors.Text}" />
+        <Setter Property="PlaceholderColor" Value="{DynamicResource Theme.Colors.Muted}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Theme.Colors.Surface}" />
+    </Style>
+    <Style TargetType="CheckBox">
+        <Setter Property="Color" Value="{DynamicResource Theme.Colors.Accent}" />
+    </Style>
+    <Style TargetType="RadioButton">
+        <Setter Property="TextColor" Value="{DynamicResource Theme.Colors.Text}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Theme.Colors.Surface}" />
+    </Style>
+    <Style TargetType="DatePicker">
+        <Setter Property="TextColor" Value="{DynamicResource Theme.Colors.Text}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Theme.Colors.Surface}" />
+    </Style>
+    <Style TargetType="TimePicker">
+        <Setter Property="TextColor" Value="{DynamicResource Theme.Colors.Text}" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Theme.Colors.Surface}" />
+    </Style>
+    <Style TargetType="ProgressBar">
+        <Setter Property="ProgressColor" Value="{DynamicResource Theme.Colors.Accent}" />
+    </Style>
+    <Style TargetType="Switch">
+        <Setter Property="OnColor" Value="{DynamicResource Theme.Colors.AccentSoft}" />
+        <Setter Property="ThumbColor" Value="{DynamicResource Theme.Colors.Accent}" />
+    </Style>
+    <Style TargetType="Slider">
+        <Setter Property="MinimumTrackColor" Value="{DynamicResource Theme.Colors.Accent}" />
+        <Setter Property="MaximumTrackColor" Value="{DynamicResource Theme.Colors.Border}" />
+        <Setter Property="ThumbColor" Value="{DynamicResource Theme.Colors.Accent}" />
+    </Style>
+    <Style TargetType="ActivityIndicator">
+        <Setter Property="Color" Value="{DynamicResource Theme.Colors.Accent}" />
+    </Style>
+    <Style TargetType="NavigationPage">
+        <Setter Property="BarBackgroundColor" Value="{DynamicResource Theme.Colors.Surface}" />
+        <Setter Property="BarTextColor" Value="{DynamicResource Theme.Colors.Text}" />
+    </Style>
+    <Style TargetType="Shell">
+        <Setter Property="Shell.TitleColor" Value="{DynamicResource Theme.Colors.Text}" />
+        <Setter Property="Shell.ForegroundColor" Value="{DynamicResource Theme.Colors.Text}" />
+        <Setter Property="Shell.UnselectedColor" Value="{DynamicResource Theme.Colors.Muted}" />
+        <Setter Property="Shell.BackgroundColor" Value="{DynamicResource Theme.Colors.Surface}" />
+    </Style>
+</ResourceDictionary>
