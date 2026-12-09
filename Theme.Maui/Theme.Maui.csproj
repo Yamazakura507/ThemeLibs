@@ -28,7 +28,4 @@
     <ProjectReference Include="..\..\ColorLibs\ColorPicker.Maui\ColorPicker.Maui.csproj" />
     <ProjectReference Include="..\..\..\LocalDataWorkLibs\ResourcesLib\ResourcesLib.csproj" />
   </ItemGroup>
-  <ItemGroup>
-    <Folder Include="Models\" />
-  </ItemGroup>
 </Project>
