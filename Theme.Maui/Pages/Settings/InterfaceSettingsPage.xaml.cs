@@ -34,7 +34,7 @@ public sealed partial class InterfaceSettingsPage : ThemePage
         LoadValues();
     }
 
-    private IEnumerable<ThemeCheckBox> CheckBoxes => [BoldCheck, ItalicCheck, UnderlineCheck, StrikeCheck, ShakeCheck];
+    private ThemeCheckBox[] CheckBoxes => [BoldCheck, ItalicCheck, UnderlineCheck, StrikeCheck, ShakeCheck];
 
     private void SelectTab(bool effects)
     {

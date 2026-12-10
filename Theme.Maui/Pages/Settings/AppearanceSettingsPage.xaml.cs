@@ -5,6 +5,7 @@ using IKP.ThemeLibs.ColorPicker.Controls;
 using Microsoft.Maui.Controls.Shapes;
 using Microsoft.Maui.Layouts;
 using System.Diagnostics;
+using Switch = Microsoft.Maui.Controls.Switch;
 using System.Text.RegularExpressions;
 using Theme.Maui.Controls;
 using Theme.Maui.Services;
