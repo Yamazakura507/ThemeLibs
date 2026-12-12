@@ -6,12 +6,23 @@ namespace Theme.Controls.Maui;
 /// <summary>
 /// Compact vector-drawn slider with tap and drag interaction.
 /// </summary>
-public sealed class ThemeSlider : ContentView
+public sealed partial class ThemeSlider : ContentView
 {
+    /// <summary>
+    /// Identifies the <see cref="Minimum"/> bindable property.
+    /// </summary>
     public static readonly BindableProperty MinimumProperty = 
         BindableProperty.Create(nameof(Minimum), typeof(double), typeof(ThemeSlider), 0d, propertyChanged: Redraw);
+
+    /// <summary>
+    /// Identifies the <see cref="Maximum"/> bindable property.
+    /// </summary>
     public static readonly BindableProperty MaximumProperty = 
         BindableProperty.Create(nameof(Maximum), typeof(double), typeof(ThemeSlider), 1d, propertyChanged: Redraw);
+
+    /// <summary>
+    /// Identifies the <see cref="Value"/> bindable property.
+    /// </summary>
     public static readonly BindableProperty ValueProperty = 
         BindableProperty.Create(
             nameof(Value), 
@@ -21,6 +32,10 @@ public sealed class ThemeSlider : ContentView
             BindingMode.TwoWay, 
             coerceValue: Coerce, 
             propertyChanged: ValueChangedHandler);
+
+    /// <summary>
+    /// Identifies the <see cref="Variant"/> bindable property.
+    /// </summary>
     public static readonly BindableProperty VariantProperty = 
         BindableProperty.Create(
             nameof(Variant), 
@@ -28,6 +43,10 @@ public sealed class ThemeSlider : ContentView
             typeof(ThemeSlider), 
             ThemeControlVariant.Rounded, 
             propertyChanged: Redraw);
+
+    /// <summary>
+    /// Identifies the <see cref="AccentColor"/> bindable property.
+    /// </summary>
     public static readonly BindableProperty AccentColorProperty = 
         BindableProperty.Create(
             nameof(AccentColor), 
@@ -36,16 +55,19 @@ public sealed class ThemeSlider : ContentView
             Color.FromArgb("#7C8CFF"), 
             propertyChanged: Redraw);
 
-    private readonly GraphicsView canvas;
     private double dragStartValue;
 
+    /// <summary>
+    /// Executes the theme slider operation.
+    /// </summary>
     public ThemeSlider()
     {
-        HeightRequest = 32;
-        canvas = new GraphicsView { Drawable = new SliderDrawing(this), InputTransparent = true };
-        Content = canvas;
-        PanGestureRecognizer pan = new ();
+        InitializeComponent();
 
+        HeightRequest = 32;
+        canvas.Drawable = new SliderDrawing(this);
+        canvas.InputTransparent = true;
+        PanGestureRecognizer pan = new ();
         pan.PanUpdated += OnPanUpdated;
 
         GestureRecognizers.Add(pan);
@@ -63,42 +85,74 @@ public sealed class ThemeSlider : ContentView
         SemanticProperties.SetDescription(this, "Настраиваемый ползунок");
     }
 
+    /// <summary>
+    /// Gets or sets the lower selectable value.
+    /// </summary>
     public double Minimum 
     { 
         get => (double)GetValue(MinimumProperty); 
         set => SetValue(MinimumProperty, value); 
     }
+
+    /// <summary>
+    /// Gets or sets the upper selectable value.
+    /// </summary>
     public double Maximum 
     { 
         get => (double)GetValue(MaximumProperty); 
         set => SetValue(MaximumProperty, value); 
     }
+
+    /// <summary>
+    /// Gets or sets the current value.
+    /// </summary>
     public double Value 
     { 
         get => (double)GetValue(ValueProperty); 
         set => SetValue(ValueProperty, value); 
     }
+
+    /// <summary>
+    /// Gets or sets the visual style variant.
+    /// </summary>
     public ThemeControlVariant Variant 
     { 
         get => (ThemeControlVariant)GetValue(VariantProperty); 
         set => SetValue(VariantProperty, value); 
     }
+
+    /// <summary>
+    /// Gets or sets the active track color.
+    /// </summary>
     public Color AccentColor 
     { 
         get => (Color)GetValue(AccentColorProperty); 
         set => SetValue(AccentColorProperty, value); 
     }
 
+    /// <summary>
+    /// Occurs when the selected value changes.
+    /// </summary>
     public event EventHandler<ValueChangedEventArgs>? ValueChanged;
 
     private static object Coerce(BindableObject bindable, object value)
     {
         ThemeSlider slider = (ThemeSlider)bindable;
 
-        return Math.Clamp((double)value, slider.Minimum, Math.Max(slider.Minimum, slider.Maximum));
+        double minimum = slider.Minimum;
+        double maximum = Math.Max(minimum, slider.Maximum);
+        double candidate = (double)value;
+
+        return Math.Clamp(double.IsFinite(candidate) ? candidate : minimum, minimum, maximum);
     }
 
-    private static void Redraw(BindableObject bindable, object oldValue, object newValue) => ((ThemeSlider)bindable).canvas?.Invalidate();
+    private static void Redraw(BindableObject bindable, object oldValue, object newValue)
+    {
+        ThemeSlider slider = (ThemeSlider)bindable;
+
+        slider.CoerceValue(ValueProperty);
+        slider.canvas?.Invalidate();
+    }
 
     private static void ValueChangedHandler(BindableObject bindable, object oldValue, object newValue)
     {
@@ -123,6 +177,8 @@ public sealed class ThemeSlider : ContentView
     private void SetFromX(double x)
     {
         double ratio = Math.Clamp((x - 10) / Math.Max(1, Width - 20), 0, 1);
-        Value = Minimum + (Maximum - Minimum) * ratio;
+        double minimum = Minimum;
+        double maximum = Math.Max(minimum, Maximum);
+        Value = minimum + (maximum - minimum) * ratio;
     }
 }

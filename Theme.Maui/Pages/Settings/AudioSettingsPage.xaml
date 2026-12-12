@@ -15,23 +15,18 @@
                        FontSize="12" TextColor="{DynamicResource Theme.Colors.Muted}" />
             </VerticalStackLayout>
 
-            <Border Padding="12" Background="{DynamicResource Theme.Brushes.Surface}"
-                    Stroke="{DynamicResource Theme.Colors.Border}" StrokeThickness="1"
-                    StrokeShape="RoundRectangle 16">
-                <VerticalStackLayout Spacing="8">
-                    <Label Text="ИСТОЧНИК АУДИО" FontSize="9" CharacterSpacing="1.5"
-                           TextColor="{DynamicResource Theme.Colors.Muted}" />
-                    <ContentView x:Name="AudioSourceModeHost" />
-                    <Entry x:Name="YouTubeSourceEntry" Placeholder="Ссылка на YouTube для аудио"
-                           IsVisible="False" Keyboard="Url" />
-
-                </VerticalStackLayout>
-            </Border>
+            <VerticalStackLayout Spacing="8">
+                <Label Text="ИСТОЧНИК АУДИО" FontSize="9" CharacterSpacing="1.5"
+                       TextColor="{DynamicResource Theme.Colors.Muted}" />
+                <ContentView x:Name="AudioSourceModeHost" />
+                <Entry x:Name="YouTubeSourceEntry" Placeholder="Ссылка на YouTube для аудио"
+                       IsVisible="False" Keyboard="Url" />
+            </VerticalStackLayout>
 
             <audio:ThemeAudioPlayerView x:Name="InlineAudioPlayer" />
-            <WebView x:Name="InlineYouTubeAudioSource" IsVisible="True"
-                     InputTransparent="True" WidthRequest="2" HeightRequest="2"
-                     Opacity="0.01" HorizontalOptions="Start" VerticalOptions="Start" />
+            <controls:YouTubeWebView x:Name="InlineYouTubeAudioSource" IsVisible="True"
+                                          InputTransparent="True" WidthRequest="2" HeightRequest="2"
+                                          Opacity="0.01" HorizontalOptions="Start" VerticalOptions="Start" />
             <controls:ThemeVideoView x:Name="InlineAudioVideoSource" IsVisible="False"
                                      IsMuted="False" IsPlaying="False" IsLooping="True"
                                      InputTransparent="True" WidthRequest="2" HeightRequest="2"
@@ -74,16 +69,24 @@
                 <VerticalStackLayout Spacing="10">
                     <Label Text="ВИЗУАЛИЗАТОР" FontSize="9" CharacterSpacing="1.5"
                            TextColor="{DynamicResource Theme.Colors.Muted}" />
-                    <Grid ColumnDefinitions="*,Auto">
-                        <Label Text="Включить визуализатор" FontSize="12" VerticalOptions="Center" />
-                        <Switch x:Name="VisualizerEnabledSwitch" Grid.Column="1" IsToggled="True" />
-                    </Grid>
+                    <Border Padding="12" Background="{DynamicResource Theme.Brushes.Surface}"
+                            Stroke="{DynamicResource Theme.Colors.Border}" StrokeThickness="1"
+                            StrokeShape="RoundRectangle 16">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Включить визуализатор" FontSize="12" VerticalOptions="Center" />
+                            <Switch x:Name="VisualizerEnabledSwitch" Grid.Column="1" IsToggled="True" />
+                        </Grid>
+                    </Border>
                     <ContentView x:Name="VisualizerStyleHost" />
-                    <Grid ColumnDefinitions="*,Auto">
-                        <Label Text="Встраивать обложку альбома" FontSize="12" VerticalOptions="Center" />
-                        <Switch x:Name="EmbedArtworkSwitch" Grid.Column="1" IsToggled="False"
-                                IsEnabled="False" />
-                    </Grid>
+                    <Border Padding="12" Background="{DynamicResource Theme.Brushes.Surface}"
+                            Stroke="{DynamicResource Theme.Colors.Border}" StrokeThickness="1"
+                            StrokeShape="RoundRectangle 16">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Встраивать обложку альбома" FontSize="12" VerticalOptions="Center" />
+                            <Switch x:Name="EmbedArtworkSwitch" Grid.Column="1" IsToggled="False"
+                                    IsEnabled="False" />
+                        </Grid>
+                    </Border>
                     <ContentView x:Name="ArtworkPlacementHost" />
                     <Grid ColumnDefinitions="*,Auto"><Label Text="Размер обложки" FontSize="12" /><Label x:Name="ArtworkSizeValue" Grid.Column="1" Text="28 %" FontSize="12" /></Grid>
                     <Slider x:Name="ArtworkSizeSlider" Minimum="0.1" Maximum="0.8" Value="0.28" ValueChanged="OnArtworkSizeChanged" />

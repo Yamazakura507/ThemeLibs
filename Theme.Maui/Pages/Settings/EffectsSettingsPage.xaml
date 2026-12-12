@@ -6,5 +6,5 @@
     x:Class="Theme.Maui.Pages.Settings.EffectsSettingsPage"
     Title="Эффекты"
     ShowHeader="False">
-    <Grid x:Name="PageRoot" />
+    <ContentView x:Name="PageRoot" />
 </theme:ThemePage>

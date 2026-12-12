@@ -10,8 +10,21 @@ using ColorRgba = ColorCoreLib.Models.ColorRgba;
 
 namespace Theme.Maui.Pages.Settings;
 
+/// <summary>
+/// Provides effects settings page functionality.
+/// </summary>
 public partial class EffectsSettingsPage : ThemePage
 {
+    /// <summary>
+    /// Disables the unused private theme shell while this page's Body is hosted by SettingsHomePage.
+    /// </summary>
+    protected override bool SuppressThemeMedia => true;
+
+    /// <summary>
+    /// Prevents the detached settings shell from starting a second background audio player.
+    /// </summary>
+    protected override bool SuppressBackgroundAudioPlayback => true;
+
     private static readonly ThemeEffectKind[] BackgroundKinds =
     [
         ThemeEffectKind.Particles, ThemeEffectKind.Dust, ThemeEffectKind.Stars,
@@ -31,7 +44,20 @@ public partial class EffectsSettingsPage : ThemePage
 
     private ThemeEffectKind selectedBackgroundKind = ThemeEffectKind.Particles;
     private ThemeEffectKind selectedGradientKind = ThemeEffectKind.GradientFlow;
+    private readonly Dictionary<(ThemeEffectTarget Target, ThemeEffectKind Kind), (Border Card, Grid Tile, VerticalStackLayout Stack, string Icon)> effectCardViews = [];
+    private ContentView? overlayControlHost;
+    private ContentView? backgroundGridHost;
+    private ContentView? backgroundTabsHost;
+    private ContentView? backgroundSettingsHost;
+    private VerticalStackLayout? gradientSection;
+    private ContentView? gradientGridHost;
+    private ContentView? gradientTabsHost;
+    private ContentView? gradientSettingsHost;
+    private bool gradientSectionBuilt;
 
+    /// <summary>
+    /// Executes the effects settings page operation.
+    /// </summary>
     public EffectsSettingsPage()
     {
         InitializeComponent();
@@ -47,6 +73,9 @@ public partial class EffectsSettingsPage : ThemePage
         BuildPage();
     }
 
+    /// <summary>
+    /// Refreshes the page state and synchronizes it with the current application settings when the page becomes visible.
+    /// </summary>
     protected override void OnAppearing()
     {
         base.OnAppearing();
@@ -54,20 +83,42 @@ public partial class EffectsSettingsPage : ThemePage
         RefreshFromStore();
     }
 
+    /// <summary>
+    /// Reloads the page controls from the current persisted theme settings.
+    /// </summary>
     public void RefreshFromStore()
     {
-        Theme = ThemeSettingsStore.Shared.CurrentTheme;
-        ThemeEffectSettings? activeBg = Theme.Effects.FirstOrDefault(e => e.Target == ThemeEffectTarget.Background && e.IsEnabled);
-        ThemeEffectSettings? activeGradient = Theme.Effects.FirstOrDefault(e => e.Target == ThemeEffectTarget.Gradient && e.IsEnabled);
-        
+        ThemeProfile previous = Theme;
+        ThemeProfile current = ThemeSettingsStore.Shared.CurrentTheme;
+        bool effectsChanged = !previous.Effects.SequenceEqual(current.Effects);
+        bool overlayChanged = previous.OverlayOpacity != current.OverlayOpacity;
+
+        Theme = current;
+
+        ThemeEffectSettings? activeBg = Theme.Effects.FirstOrDefault(
+            static effect => effect.Target == ThemeEffectTarget.Background && effect.IsEnabled);
+        ThemeEffectSettings? activeGradient = Theme.Effects.FirstOrDefault(
+            static effect => effect.Target == ThemeEffectTarget.Gradient && effect.IsEnabled);
+
         if (activeBg is not null) selectedBackgroundKind = activeBg.Kind;
         if (activeGradient is not null) selectedGradientKind = activeGradient.Kind;
-        
-        BuildPage();
+
+        bool shouldBuildGradientSection = Theme.BackgroundKind == ThemeBackgroundKind.Gradient;
+
+        if (gradientSectionBuilt != shouldBuildGradientSection || backgroundGridHost is null)
+        {
+            BuildPage();
+
+            return;
+        }
+
+        if (effectsChanged || overlayChanged) RefreshEffectContent();
     }
 
     private void BuildPage()
     {
+        gradientSectionBuilt = Theme.BackgroundKind == ThemeBackgroundKind.Gradient;
+
         VerticalStackLayout content = new()
         {
             Spacing = 10,
@@ -78,33 +129,109 @@ public partial class EffectsSettingsPage : ThemePage
 
         content.Children.Add(Heading("Эффекты фона", "Выберите несколько слоёв. Нажмите на карточку повторно, чтобы отключить эффект."));
         content.Children.Add(SectionTitle("ЗАТЕМНЕНИЕ СОДЕРЖИМОГО"));
-        content.Children.Add(BuildOverlayControl());
-        content.Children.Add(SectionTitle("СЛОИ ФОНА"));
-        content.Children.Add(BuildEffectGrid(ThemeEffectTarget.Background, BackgroundKinds));
-        content.Children.Add(SectionTitle("НАСТРОЙКИ ЭФФЕКТА"));
-        content.Children.Add(BuildEffectTabs(ThemeEffectTarget.Background, BackgroundKinds, selectedBackgroundKind));
-        content.Children.Add(BuildSettingsPanel(ThemeEffectTarget.Background, selectedBackgroundKind));
 
-        if (Theme.BackgroundKind == ThemeBackgroundKind.Gradient)
+        overlayControlHost = new ContentView { Content = BuildOverlayControl() };
+
+        content.Children.Add(overlayControlHost);
+        content.Children.Add(SectionTitle("СЛОИ ФОНА"));
+
+        backgroundGridHost = new ContentView
         {
-            content.Children.Add(SectionTitle("ЭФФЕКТ ГРАДИЕНТА"));
-            content.Children.Add(Muted("Для градиента можно выбрать только один динамический эффект. Выбор другого автоматически заменит текущий."));
-            content.Children.Add(BuildEffectGrid(ThemeEffectTarget.Gradient, GradientKinds));
-            content.Children.Add(BuildEffectTabs(ThemeEffectTarget.Gradient, GradientKinds, selectedGradientKind));
-            content.Children.Add(BuildSettingsPanel(ThemeEffectTarget.Gradient, selectedGradientKind));
+            Content = BuildEffectGrid(ThemeEffectTarget.Background, BackgroundKinds)
+        };
+
+        content.Children.Add(backgroundGridHost);
+        content.Children.Add(SectionTitle("НАСТРОЙКИ ЭФФЕКТА"));
+
+        backgroundTabsHost = new ContentView
+        {
+            Content = BuildEffectTabs(ThemeEffectTarget.Background, BackgroundKinds, selectedBackgroundKind)
+        };
+
+        content.Children.Add(backgroundTabsHost);
+
+        backgroundSettingsHost = new ContentView
+        {
+            Content = BuildSettingsPanel(ThemeEffectTarget.Background, selectedBackgroundKind)
+        };
+
+        content.Children.Add(backgroundSettingsHost);
+
+        gradientSection = null;
+        gradientGridHost = null;
+        gradientTabsHost = null;
+        gradientSettingsHost = null;
+
+        if (gradientSectionBuilt)
+        {
+            gradientSection = new VerticalStackLayout { Spacing = 10 };
+
+            gradientSection.Children.Add(SectionTitle("ЭФФЕКТ ГРАДИЕНТА"));
+            gradientSection.Children.Add(Muted("Для градиента можно выбрать только один динамический эффект. Выбор другого автоматически заменит текущий."));
+
+            gradientGridHost = new ContentView
+            {
+                Content = BuildEffectGrid(ThemeEffectTarget.Gradient, GradientKinds)
+            };
+
+            gradientSection.Children.Add(gradientGridHost);
+
+            gradientTabsHost = new ContentView
+            {
+                Content = BuildEffectTabs(ThemeEffectTarget.Gradient, GradientKinds, selectedGradientKind)
+            };
+
+            gradientSection.Children.Add(gradientTabsHost);
+
+            gradientSettingsHost = new ContentView
+            {
+                Content = BuildSettingsPanel(ThemeEffectTarget.Gradient, selectedGradientKind)
+            };
+
+            gradientSection.Children.Add(gradientSettingsHost);
+            content.Children.Add(gradientSection);
         }
 
-        ScrollView scroll = new() 
-        { 
-            Content = content, 
-            VerticalScrollBarVisibility = ScrollBarVisibility.Never 
+        ScrollView scroll = new()
+        {
+            Content = content,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Never
         };
-        
-        PageRoot.Children.Clear();
-        
+
         PageRoot.Padding = new Thickness(2, 3);
-        
-        PageRoot.Children.Add(scroll);
+        PageRoot.Content = scroll;
+    }
+
+    /// <summary>
+    /// Refreshes effect cards and parameter panels while keeping the page's scroll container intact.
+    /// </summary>
+    private void RefreshEffectContent()
+    {
+        if (overlayControlHost is not null) overlayControlHost.Content = BuildOverlayControl();
+        if (backgroundGridHost is not null) backgroundGridHost.Content = BuildEffectGrid(ThemeEffectTarget.Background, BackgroundKinds);
+
+        RefreshEffectSelection(ThemeEffectTarget.Background);
+
+        if (gradientSection is null) return;
+        if (gradientGridHost is not null) gradientGridHost.Content = BuildEffectGrid(ThemeEffectTarget.Gradient, GradientKinds);
+
+        RefreshEffectSelection(ThemeEffectTarget.Gradient);
+    }
+
+    /// <summary>
+    /// Updates only the tabs and parameter panel for the requested effect target.
+    /// </summary>
+    private void RefreshEffectSelection(ThemeEffectTarget target)
+    {
+        if (target == ThemeEffectTarget.Background)
+        {
+            if (backgroundTabsHost is not null) backgroundTabsHost.Content = BuildEffectTabs(ThemeEffectTarget.Background, BackgroundKinds, selectedBackgroundKind);
+            if (backgroundSettingsHost is not null) backgroundSettingsHost.Content = BuildSettingsPanel(ThemeEffectTarget.Background, selectedBackgroundKind);
+
+            return;
+        }
+        if (gradientTabsHost is not null) gradientTabsHost.Content = BuildEffectTabs(ThemeEffectTarget.Gradient, GradientKinds, selectedGradientKind);
+        if (gradientSettingsHost is not null) gradientSettingsHost.Content = BuildSettingsPanel(ThemeEffectTarget.Gradient, selectedGradientKind);
     }
 
     private View Heading(string title, string description)
@@ -169,7 +296,6 @@ public partial class EffectsSettingsPage : ThemePage
 
             SaveTheme(latest with { OverlayOpacity = (float)e.NewValue });
         };
-
         Grid header = new()
         {
             ColumnDefinitions = new ColumnDefinitionCollection 
@@ -198,60 +324,62 @@ public partial class EffectsSettingsPage : ThemePage
 
     private View BuildEffectGrid(ThemeEffectTarget target, ThemeEffectKind[] kinds)
     {
-        Grid grid = new() 
-        { 
-            ColumnDefinitions = new ColumnDefinitionCollection 
-            { 
-                new(new GridLength(1, GridUnitType.Star)),
-                new(new GridLength(1, GridUnitType.Star)), 
-                new(new GridLength(1, GridUnitType.Star)) 
-            }, 
-            ColumnSpacing = 8, 
-            RowSpacing = 8 
+        foreach (var key in effectCardViews.Keys.Where(key => key.Target == target).ToArray()) effectCardViews.Remove(key);
+
+        FlexLayout grid = new()
+        {
+            Direction = FlexDirection.Row,
+            Wrap = FlexWrap.Wrap,
+            JustifyContent = FlexJustify.Start,
+            AlignItems = FlexAlignItems.Start,
+            AlignContent = FlexAlignContent.Start,
+            MaximumWidthRequest = 900,
+            HorizontalOptions = LayoutOptions.Center
         };
-        int index = 0;
-        
-        for (int row = 0; row < (kinds.Length + 1 + 2) / 3; row++) grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-       
-        AddEffectCard(grid, target, ThemeEffectKind.None, index++, isNone: true);
-       
-        foreach (ThemeEffectKind kind in kinds) AddEffectCard(grid, target, kind, index++, isNone: false);
-        
+
+        AddEffectCard(grid, target, ThemeEffectKind.None, isNone: true);
+
+        foreach (ThemeEffectKind kind in kinds) AddEffectCard(grid, target, kind, isNone: false);
+
         return grid;
     }
 
-    private void AddEffectCard(Grid grid, ThemeEffectTarget target, ThemeEffectKind kind, int index, bool isNone)
+    private void AddEffectCard(FlexLayout grid, ThemeEffectTarget target, ThemeEffectKind kind, bool isNone)
     {
         bool enabled = !isNone && Theme.Effects.Any(item => item.Target == target && item.Kind == kind && item.IsEnabled);
         bool noneSelected = isNone && !Theme.Effects.Any(item => item.Target == target && item.IsEnabled);
-       
+
+        const double tileWidth = 146;
+
         Border card = new()
         {
-            WidthRequest = 180,
-            MaximumWidthRequest = 180,
-            HeightRequest = 76,
-            HorizontalOptions = LayoutOptions.Center,
-            Padding = new Thickness(6, 7),
+            WidthRequest = tileWidth,
+            MaximumWidthRequest = tileWidth,
+            HeightRequest = enabled ? 72 : 68,
+            HorizontalOptions = LayoutOptions.Fill,
+            Padding = new Thickness(5, 6),
             StrokeThickness = enabled || noneSelected ? 1.5 : 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 14 }
+            StrokeShape = new RoundRectangle { CornerRadius = 12 }
         };
 
-        SettingsVisuals.ApplySurface(card, enabled || noneSelected);
-        
-        VerticalStackLayout stack = new() 
-        { 
-            Spacing = 5, 
-            HorizontalOptions = LayoutOptions.Center, 
-            VerticalOptions = LayoutOptions.Center 
+        ApplyEffectSurface(card, enabled || noneSelected);
+
+        VerticalStackLayout stack = new()
+        {
+            Spacing = 3,
+            HorizontalOptions = LayoutOptions.Center,
+            VerticalOptions = LayoutOptions.Center
         };
-        
-        stack.Children.Add(new SettingsIconView(isNone ? "none" : IconKey(kind), enabled || noneSelected ? Color.FromArgb("#DDE5FF") : Color.FromArgb("#A7B6D4")) { WidthRequest = 25, HeightRequest = 25 });
-        
+
+        stack.Children.Add(new SettingsIconView(isNone ? "none" : IconKey(kind), enabled || noneSelected ? Color.FromArgb("#DDE5FF") : Color.FromArgb("#A7B6D4")) { WidthRequest = 22, HeightRequest = 22 });
+
         Label effectLabel = new()
         {
             Text = isNone ? "Без эффектов" : EffectName(kind),
-            FontSize = 10, HorizontalTextAlignment = TextAlignment.Center,
-            LineBreakMode = LineBreakMode.TailTruncation
+            FontSize = 9,
+            HorizontalTextAlignment = TextAlignment.Center,
+            LineBreakMode = LineBreakMode.TailTruncation,
+            MaxLines = 1
         };
 
         SettingsVisuals.ApplyText(effectLabel);
@@ -259,11 +387,11 @@ public partial class EffectsSettingsPage : ThemePage
 
         if (enabled)
         {
-            Label enabledLabel = new() 
-            { 
-                Text = "ВКЛЮЧЕНО", 
-                FontSize = 7, 
-                CharacterSpacing = 0.8 
+            Label enabledLabel = new()
+            {
+                Text = "ВКЛЮЧЕНО",
+                FontSize = 7,
+                CharacterSpacing = 0.6
             };
 
             SettingsVisuals.ApplyAccent(enabledLabel);
@@ -272,25 +400,26 @@ public partial class EffectsSettingsPage : ThemePage
 
         card.Content = stack;
 
-        Grid tile = new() { HeightRequest = 89 };
+        Grid tile = new()
+        {
+            WidthRequest = tileWidth,
+            HeightRequest = enabled ? 82 : 78,
+            Margin = new Thickness(4),
+            HorizontalOptions = LayoutOptions.Start
+        };
 
         tile.Children.Add(card);
 
-        Button hitTarget = new()
+        tile.AutomationId = $"effect-{target}-{kind}";
+
+        tile.GestureRecognizers.Add(new TapGestureRecognizer
         {
-            Text = string.Empty,
-            BackgroundColor = Colors.Transparent,
-            BorderWidth = 0,
-            Padding = 0,
-            HorizontalOptions = LayoutOptions.Fill,
-            VerticalOptions = LayoutOptions.Fill,
-            AutomationId = $"effect-{target}-{kind}"
-        };
+            Command = new Command(() => ToggleEffect(target, kind, isNone))
+        });
 
-        hitTarget.Clicked += (_, _) => ToggleEffect(target, kind, isNone);
+        effectCardViews[(target, kind)] = (card, tile, stack, isNone ? "none" : IconKey(kind));
 
-        tile.Children.Add(hitTarget);
-        grid.Add(tile, index % 3, index / 3);
+        grid.Children.Add(tile);
     }
 
     private View BuildEffectTabs(ThemeEffectTarget target, ThemeEffectKind[] kinds, ThemeEffectKind selected)
@@ -313,7 +442,7 @@ public partial class EffectsSettingsPage : ThemePage
                 StrokeShape = new RoundRectangle { CornerRadius = 12 }
             };
 
-            SettingsVisuals.ApplySurface(tab, active);
+            ApplyEffectSurface(tab, active);
 
             VerticalStackLayout content = new() 
             { 
@@ -333,24 +462,17 @@ public partial class EffectsSettingsPage : ThemePage
             content.Children.Add(effectLabel);
 
             tab.Content = content;
-            Grid tabHitSurface = new();
-
-            tabHitSurface.Children.Add(tab);
-
-            Button tabHitTarget = new()
+            Grid tabHitSurface = new()
             {
-                Text = string.Empty,
-                BackgroundColor = Colors.Transparent,
-                BorderWidth = 0,
-                Padding = 0,
-                HorizontalOptions = LayoutOptions.Fill,
-                VerticalOptions = LayoutOptions.Fill,
-                AutomationId = $"effect-tab-{target}-{kind}"
+                AutomationId = $"effect-tab-{target}-{kind}",
+                Margin = new Thickness(0, 0, 6, 6)
             };
 
-            tabHitTarget.Clicked += (_, _) => SelectEffectTab(target, kind);
-            tabHitSurface.Children.Add(tabHitTarget);
-            tabHitSurface.Margin = new Thickness(0, 0, 6, 6);
+            tabHitSurface.Children.Add(tab);
+            tabHitSurface.GestureRecognizers.Add(new TapGestureRecognizer
+            {
+                Command = new Command(() => SelectEffectTab(target, kind))
+            });
 
             row.Children.Add(tabHitSurface);
         }
@@ -376,13 +498,142 @@ public partial class EffectsSettingsPage : ThemePage
             panel.Children.Add(realLive);
         }
 
-        panel.Children.Add(BuildSlider("Плотность", effect.Density, 0.05, 4, v => UpdateSelected(target, kind, e => e with { Density = v }), "0.0"));
-        panel.Children.Add(BuildSlider("Скорость", effect.Speed, 0, 4, v => UpdateSelected(target, kind, e => e with { Speed = v }), "0.0"));
-        panel.Children.Add(BuildSlider("Интенсивность", effect.Intensity, 0, 2, v => UpdateSelected(target, kind, e => e with { Intensity = v }), "0.0"));
-        panel.Children.Add(BuildSlider("Прозрачность", effect.Opacity, 0, 1, v => UpdateSelected(target, kind, e => e with { Opacity = v }), "P0"));
-        panel.Children.Add(BuildSlider("Масштаб", effect.Scale, 0.1, 8, v => UpdateSelected(target, kind, e => e with { Scale = v }), "0.0"));
-        panel.Children.Add(BuildSlider("Мягкость свечения", effect.Softness, 0, 1, v => UpdateSelected(target, kind, e => e with { Softness = v }), "P0"));
-        panel.Children.Add(BuildSlider("Радиус свечения / размытия", effect.BlurRadius, 0, 24, v => UpdateSelected(target, kind, e => e with { BlurRadius = v }), "0.0"));
+        void AddEffectSlider(string title, float value, double min, double max,
+            Func<ThemeEffectSettings, float, ThemeEffectSettings> update, string format = "0.0")
+        {
+            panel.Children.Add(BuildSlider(title, value, min, max,
+                value => UpdateSelected(target, kind, current => update(current, value)), format));
+        }
+
+        if (target == ThemeEffectTarget.Gradient)
+        {
+            AddEffectSlider("Скорость", effect.Speed, 0, 4, (current, value) => current with { Speed = value });
+            AddEffectSlider("Интенсивность", effect.Intensity, 0, 2, (current, value) => current with { Intensity = value });
+        }
+        else
+        {
+            switch (kind)
+            {
+                case ThemeEffectKind.Particles:
+                case ThemeEffectKind.Dust:
+                case ThemeEffectKind.Snow:
+                    AddEffectSlider("Количество частиц", effect.Density, 0.05, 4, (current, value) => current with { Density = value });
+                    AddEffectSlider("Скорость движения", effect.Speed, 0, 4, (current, value) => current with { Speed = value });
+                    AddEffectSlider("Размер частиц", effect.Scale, 0.1, 8, (current, value) => current with { Scale = value });
+                    AddEffectSlider("Прозрачность", effect.Opacity, 0, 1, (current, value) => current with { Opacity = value }, "P0");
+                    break;
+                case ThemeEffectKind.Stars:
+                    AddEffectSlider("Количество звёзд", effect.Density, 0.05, 4, (current, value) => current with { Density = value });
+                    AddEffectSlider("Скорость мерцания", effect.Speed, 0, 4, (current, value) => current with { Speed = value });
+                    AddEffectSlider("Яркость", effect.Intensity, 0, 2, (current, value) => current with { Intensity = value });
+                    AddEffectSlider("Размер звёзд", effect.Scale, 0.1, 8, (current, value) => current with { Scale = value });
+                    AddEffectSlider("Количество лучей", effect.StarPoints, 3, 16, (current, value) => current with { StarPoints = (int)MathF.Round(value) }, "0");
+                    AddEffectSlider("Ширина лучей", effect.StarInnerRadius, 0.15, 0.85, (current, value) => current with { StarInnerRadius = value }, "P0");
+                    AddEffectSlider("Прозрачность", effect.Opacity, 0, 1, (current, value) => current with { Opacity = value }, "P0");
+                    break;
+                case ThemeEffectKind.Bokeh:
+                    AddEffectSlider("Количество бликов", effect.Density, 0.05, 4, (current, value) => current with { Density = value });
+                    AddEffectSlider("Скорость движения", effect.Speed, 0, 4, (current, value) => current with { Speed = value });
+                    AddEffectSlider("Размер боке", effect.Scale, 0.1, 8, (current, value) => current with { Scale = value });
+                    AddEffectSlider("Размытие бликов", effect.BlurRadius, 0, 24, (current, value) => current with { BlurRadius = value });
+                    AddEffectSlider("Прозрачность", effect.Opacity, 0, 1, (current, value) => current with { Opacity = value }, "P0");
+                    break;
+                case ThemeEffectKind.Rain:
+                    AddEffectSlider("Плотность дождя", effect.Density, 0.05, 4, (current, value) => current with { Density = value });
+                    AddEffectSlider("Скорость падения", effect.Speed, 0, 4, (current, value) => current with { Speed = value });
+                    AddEffectSlider("Длина капель", effect.Scale, 0.1, 8, (current, value) => current with { Scale = value });
+                    AddEffectSlider("Прозрачность", effect.Opacity, 0, 1, (current, value) => current with { Opacity = value }, "P0");
+                    break;
+                case ThemeEffectKind.MatrixRain:
+                    panel.Children.Add(BuildMatrixGlyphModeControl(effect));
+                    AddEffectSlider("Количество столбцов", effect.Density, 0.05, 4, (current, value) => current with { Density = value });
+                    AddEffectSlider("Скорость падения", effect.Speed, 0, 4, (current, value) => current with { Speed = value });
+                    AddEffectSlider("Длина символов", effect.Scale, 0.1, 8, (current, value) => current with { Scale = value });
+                    AddEffectSlider("Прозрачность", effect.Opacity, 0, 1, (current, value) => current with { Opacity = value }, "P0");
+                    break;
+                case ThemeEffectKind.Aurora:
+                    AddEffectSlider("Количество световых завес", effect.Density, 0.05, 4, (current, value) => current with { Density = value });
+                    AddEffectSlider("Скорость движения", effect.Speed, 0, 4, (current, value) => current with { Speed = value });
+                    AddEffectSlider("Интенсивность", effect.Intensity, 0, 2, (current, value) => current with { Intensity = value });
+                    AddEffectSlider("Ширина завес", effect.Scale, 0.1, 8, (current, value) => current with { Scale = value });
+                    AddEffectSlider("Размытие завес", effect.BlurRadius, 0, 24, (current, value) => current with { BlurRadius = value });
+                    AddEffectSlider("Мягкость краёв", effect.Softness, 0, 1, (current, value) => current with { Softness = value }, "P0");
+                    AddEffectSlider("Прозрачность", effect.Opacity, 0, 1, (current, value) => current with { Opacity = value }, "P0");
+                    break;
+                case ThemeEffectKind.WaveLines:
+                    AddEffectSlider("Количество линий", effect.Density, 0.05, 4, (current, value) => current with { Density = value });
+                    AddEffectSlider("Скорость волн", effect.Speed, 0, 4, (current, value) => current with { Speed = value });
+                    AddEffectSlider("Амплитуда волн", effect.Intensity, 0, 2, (current, value) => current with { Intensity = value });
+                    AddEffectSlider("Толщина линий", effect.Scale, 0.1, 8, (current, value) => current with { Scale = value });
+                    AddEffectSlider("Прозрачность", effect.Opacity, 0, 1, (current, value) => current with { Opacity = value }, "P0");
+                    break;
+                case ThemeEffectKind.Scanlines:
+                    AddEffectSlider("Скорость сканирования", effect.Speed, 0, 4, (current, value) => current with { Speed = value });
+                    AddEffectSlider("Толщина линий", effect.Scale, 0.1, 8, (current, value) => current with { Scale = value });
+                    AddEffectSlider("Прозрачность", effect.Opacity, 0, 1, (current, value) => current with { Opacity = value }, "P0");
+                    break;
+                case ThemeEffectKind.NeonGrid:
+                    AddEffectSlider("Плотность сетки", effect.Density, 0.05, 4, (current, value) => current with { Density = value });
+                    AddEffectSlider("Скорость движения", effect.Speed, 0, 4, (current, value) => current with { Speed = value });
+                    AddEffectSlider("Размер ячеек", effect.Scale, 0.1, 8, (current, value) => current with { Scale = value });
+                    AddEffectSlider("Прозрачность", effect.Opacity, 0, 1, (current, value) => current with { Opacity = value }, "P0");
+                    break;
+                case ThemeEffectKind.OrbitRings:
+                    AddEffectSlider("Количество орбит", effect.Density, 0.05, 4, (current, value) => current with { Density = value });
+                    AddEffectSlider("Скорость вращения", effect.Speed, 0, 4, (current, value) => current with { Speed = value });
+                    AddEffectSlider("Размер орбит", effect.Scale, 0.1, 8, (current, value) => current with { Scale = value });
+                    AddEffectSlider("Прозрачность", effect.Opacity, 0, 1, (current, value) => current with { Opacity = value }, "P0");
+                    break;
+                case ThemeEffectKind.Fireflies:
+                case ThemeEffectKind.SoftGlow:
+                    AddEffectSlider("Плотность свечения", effect.Density, 0.05, 4, (current, value) => current with { Density = value });
+                    AddEffectSlider("Скорость", effect.Speed, 0, 4, (current, value) => current with { Speed = value });
+                    AddEffectSlider("Интенсивность", effect.Intensity, 0, 2, (current, value) => current with { Intensity = value });
+                    AddEffectSlider("Размер", effect.Scale, 0.1, 8, (current, value) => current with { Scale = value });
+                    AddEffectSlider("Мягкость", effect.Softness, 0, 1, (current, value) => current with { Softness = value }, "P0");
+                    AddEffectSlider("Радиус свечения", effect.BlurRadius, 0, 24, (current, value) => current with { BlurRadius = value });
+                    AddEffectSlider("Прозрачность", effect.Opacity, 0, 1, (current, value) => current with { Opacity = value }, "P0");
+                    break;
+                case ThemeEffectKind.BackgroundBlur:
+                    AddEffectSlider("Интенсивность размытия", effect.BlurRadius, 0, 24, (current, value) => current with { BlurRadius = value });
+                    break;
+                case ThemeEffectKind.Vignette:
+                    AddEffectSlider("Сила затемнения", effect.Intensity, 0, 2, (current, value) => current with { Intensity = value });
+                    AddEffectSlider("Размер области", effect.Scale, 0.1, 8, (current, value) => current with { Scale = value });
+                    AddEffectSlider("Прозрачность", effect.Opacity, 0, 1, (current, value) => current with { Opacity = value }, "P0");
+                    break;
+                case ThemeEffectKind.Noise:
+                    AddEffectSlider("Плотность зерна", effect.Density, 0.05, 4, (current, value) => current with { Density = value });
+                    AddEffectSlider("Скорость обновления", effect.Speed, 0, 4, (current, value) => current with { Speed = value });
+                    AddEffectSlider("Размер зерна", effect.Scale, 0.1, 8, (current, value) => current with { Scale = value });
+                    AddEffectSlider("Интенсивность", effect.Intensity, 0, 2, (current, value) => current with { Intensity = value });
+                    AddEffectSlider("Прозрачность", effect.Opacity, 0, 1, (current, value) => current with { Opacity = value }, "P0");
+                    break;
+                case ThemeEffectKind.LightRays:
+                    AddEffectSlider("Количество лучей", effect.Density, 0.05, 4, (current, value) => current with { Density = value });
+                    AddEffectSlider("Скорость движения", effect.Speed, 0, 4, (current, value) => current with { Speed = value });
+                    AddEffectSlider("Интенсивность", effect.Intensity, 0, 2, (current, value) => current with { Intensity = value });
+                    AddEffectSlider("Ширина лучей", effect.Scale, 0.1, 8, (current, value) => current with { Scale = value });
+                    AddEffectSlider("Прозрачность", effect.Opacity, 0, 1, (current, value) => current with { Opacity = value }, "P0");
+                    break;
+                case ThemeEffectKind.Highlights:
+                    AddEffectSlider("Количество бликов", effect.Density, 0.05, 4, (current, value) => current with { Density = value });
+                    AddEffectSlider("Скорость движения", effect.Speed, 0, 4, (current, value) => current with { Speed = value });
+                    AddEffectSlider("Размер бликов", effect.Scale, 0.1, 8, (current, value) => current with { Scale = value });
+                    AddEffectSlider("Мягкость ореола", effect.Softness, 0, 1, (current, value) => current with { Softness = value }, "P0");
+                    AddEffectSlider("Радиус свечения", effect.BlurRadius, 0, 24, (current, value) => current with { BlurRadius = value });
+                    AddEffectSlider("Прозрачность", effect.Opacity, 0, 1, (current, value) => current with { Opacity = value }, "P0");
+                    break;
+                case ThemeEffectKind.LightFlares:
+                    AddEffectSlider("Количество вспышек", effect.Density, 0.05, 4, (current, value) => current with { Density = value });
+                    AddEffectSlider("Частота вспышек", effect.Speed, 0, 4, (current, value) => current with { Speed = value });
+                    AddEffectSlider("Размер вспышки", effect.Scale, 0.1, 8, (current, value) => current with { Scale = value });
+                    AddEffectSlider("Мягкость ореола", effect.Softness, 0, 1, (current, value) => current with { Softness = value }, "P0");
+                    AddEffectSlider("Ширина свечения", effect.BlurRadius, 0, 24, (current, value) => current with { BlurRadius = value });
+                    AddEffectSlider("Прозрачность", effect.Opacity, 0, 1, (current, value) => current with { Opacity = value }, "P0");
+                    break;
+            }
+        }
 
         Grid panelRoot = new();
         Border settingsCard = new()
@@ -393,7 +644,7 @@ public partial class EffectsSettingsPage : ThemePage
             Content = panel
         };
 
-        SettingsVisuals.ApplySurface(settingsCard);
+        ApplyEffectSurface(settingsCard);
         panelRoot.Children.Add(settingsCard);
 
         if (target == ThemeEffectTarget.Background && UsesPrimaryColor(kind))
@@ -470,7 +721,7 @@ public partial class EffectsSettingsPage : ThemePage
                 Content = popupContent
             };
 
-            SettingsVisuals.ApplySurface(popupCard, elevated: true);
+            ApplyEffectSurface(popupCard, elevated: true);
             popup.Children.Add(popupCard);
             panelRoot.Children.Add(popup);
 
@@ -504,30 +755,37 @@ public partial class EffectsSettingsPage : ThemePage
                 if (syncingPicker || !popup.IsVisible) return;
                 if (editingSecondary)
                 {
-                    if (secondarySwatch is not null) secondarySwatch.BackgroundColor = ToMauiColor(color);
+                    if (secondarySwatch?.Content is BoxView secondaryFill) secondaryFill.Color = ToMauiColor(color);
 
                     UpdateSelected(target, kind, current => current with { SecondaryColor = color });
                 }
                 else
                 {
-                    primarySwatch.BackgroundColor = ToMauiColor(color);
+                    if (primarySwatch.Content is BoxView primaryFill) primaryFill.Color = ToMauiColor(color);
 
                     UpdateSelected(target, kind, current => current with { Color = color });
                 }
             };
         }
-        if (Theme.Effects.Any(e => e.Kind == kind && e.Target == target && e.IsEnabled))
-        {
-            Button disable = new() 
-            { 
-                Text = "Отключить выбранный эффект", 
-                FontSize = 11, 
-                HeightRequest = 40 
-            };
-            disable.Clicked += (_, _) => ToggleEffect(target, kind, false);
 
-            panel.Children.Add(disable);
-        }
+        bool effectEnabled = Theme.Effects.Any(effect => effect.Kind == kind && effect.Target == target && effect.IsEnabled);
+        Button toggleEffect = new()
+        {
+            Text = effectEnabled ? "Отключить выбранный эффект" : "Включить выбранный эффект",
+            FontSize = 11,
+            HeightRequest = 40
+        };
+        toggleEffect.Clicked += (_, _) =>
+        {
+            ToggleEffect(target, kind, false);
+
+            bool nowEnabled = ThemeSettingsStore.Shared.CurrentTheme.Effects.Any(
+                effect => effect.Kind == kind && effect.Target == target && effect.IsEnabled);
+            toggleEffect.Text = nowEnabled ? "Отключить выбранный эффект" : "Включить выбранный эффект";
+        };
+
+        global::Theme.Maui.Models.ThemeShadow.SetIsEnabled(toggleEffect, false);
+        panel.Children.Add(toggleEffect);
 
         return panelRoot;
     }
@@ -554,19 +812,33 @@ public partial class EffectsSettingsPage : ThemePage
 
     private static Border CreateColorSwatch(ColorRgba color)
     {
+        BoxView fill = new()
+        {
+            Color = ToMauiColor(color),
+            HorizontalOptions = LayoutOptions.Fill,
+            VerticalOptions = LayoutOptions.Fill
+        };
         Border swatch = new()
         {
             WidthRequest = 38,
             HeightRequest = 38,
-            Padding = 0,
-            BackgroundColor = ToMauiColor(color),
+            Padding = 2,
+            BackgroundColor = Colors.Transparent,
+            Content = fill,
             StrokeThickness = 1,
             StrokeShape = new RoundRectangle { CornerRadius = 9 }
         };
 
         swatch.SetDynamicResource(Border.StrokeProperty, "Theme.Colors.Border");
+        global::Theme.Maui.Models.ThemeShadow.SetIsEnabled(swatch, false);
 
         return swatch;
+    }
+
+    private static void ApplyEffectSurface(Border border, bool selected = false, bool elevated = false)
+    {
+        SettingsVisuals.ApplySurface(border, selected, elevated);
+        global::Theme.Maui.Models.ThemeShadow.SetIsEnabled(border, false);
     }
 
     private static Color ToMauiColor(ColorRgba color) => new(color.R, color.G, color.B, color.A);
@@ -578,12 +850,112 @@ public partial class EffectsSettingsPage : ThemePage
         kind is ThemeEffectKind.Particles or ThemeEffectKind.Dust or ThemeEffectKind.Stars or
             ThemeEffectKind.Bokeh or ThemeEffectKind.Snow or ThemeEffectKind.Fireflies or
             ThemeEffectKind.Aurora or ThemeEffectKind.WaveLines or ThemeEffectKind.OrbitRings or
-            ThemeEffectKind.SoftGlow or ThemeEffectKind.Highlights or ThemeEffectKind.LightFlares;
+            ThemeEffectKind.Highlights or ThemeEffectKind.LightFlares;
+
+    private View BuildMatrixGlyphModeControl(ThemeEffectSettings effect)
+    {
+        VerticalStackLayout container = new() { Spacing = 5 };
+        Label title = new() { Text = "Отображение символов", FontSize = 11 };
+
+        SettingsVisuals.ApplyText(title);
+        container.Children.Add(title);
+
+        HorizontalStackLayout options = new() { Spacing = 8 };
+        Border blocks = null!;
+        Border digits = null!;
+        blocks = CreateOption(MatrixRainGlyphMode.Blocks, "Блоки", "matrix-blocks");
+        digits = CreateOption(MatrixRainGlyphMode.Digits, "Цифры", "matrix-digits");
+
+        options.Children.Add(blocks);
+        options.Children.Add(digits);
+        container.Children.Add(options);
+        ApplySelection(effect.MatrixRainGlyphMode);
+
+        return container;
+
+        Border CreateOption(MatrixRainGlyphMode mode, string labelText, string iconName)
+        {
+            SettingsIconView icon = new(iconName, Color.FromArgb("#A7B6D4"))
+            {
+                WidthRequest = 19,
+                HeightRequest = 19
+            };
+            Label label = new() 
+            { 
+                Text = labelText, 
+                FontSize = 10, 
+                VerticalTextAlignment = TextAlignment.Center
+            };
+
+            SettingsVisuals.ApplyText(label);
+
+            HorizontalStackLayout content = new()
+            {
+                Spacing = 7,
+                HorizontalOptions = LayoutOptions.Center,
+                VerticalOptions = LayoutOptions.Center,
+                Children = { icon, label }
+            };
+            Border border = new()
+            {
+                Padding = new Thickness(12, 8),
+                StrokeThickness = 1,
+                StrokeShape = new RoundRectangle { CornerRadius = 10 },
+                Content = content,
+                AutomationId = $"matrix-rain-mode-{mode}"
+            };
+
+            border.GestureRecognizers.Add(new TapGestureRecognizer
+            {
+                Command = new Command(() =>
+                {
+                    UpdateSelected(ThemeEffectTarget.Background, ThemeEffectKind.MatrixRain,
+                        current => current with { MatrixRainGlyphMode = mode });
+                    ApplySelection(mode);
+                })
+            });
+
+            return border;
+        }
+
+        void ApplySelection(MatrixRainGlyphMode selected)
+        {
+            StyleOption(blocks, selected == MatrixRainGlyphMode.Blocks);
+            StyleOption(digits, selected == MatrixRainGlyphMode.Digits);
+        }
+
+        static void StyleOption(Border border, bool selected)
+        {
+            ApplyEffectSurface(border, selected);
+
+            border.StrokeThickness = selected ? 1.5 : 1;
+
+            if (border.Content is HorizontalStackLayout content && content.Children.Count == 2 && content.Children[0] is SettingsIconView)
+            {
+                string iconName = border.AutomationId == "matrix-rain-mode-Digits" ? "matrix-digits" : "matrix-blocks";
+                content.Children[0] = new SettingsIconView(iconName, selected ? Color.FromArgb("#DDE5FF") : Color.FromArgb("#A7B6D4"))
+                {
+                    WidthRequest = 19,
+                    HeightRequest = 19
+                };
+            }
+        }
+    }
 
     private View BuildSlider(string title, float value, double min, double max, Action<float> changed, string format)
     {
-        Slider slider = new() { Minimum = min, Maximum = max, Value = Math.Clamp(value, (float)min, (float)max) };
-        Label valueLabel = new() { Text = Format(value, format), FontSize = 10 };
+        Slider slider = new() 
+        { 
+            Minimum = min, 
+            Maximum = max, 
+            Value = Math.Clamp(value, (float)min, (float)max) 
+        };
+        Label valueLabel = new() 
+        { 
+            Text = Format(value, format), 
+            FontSize = 10 
+        };
+
         SettingsVisuals.ApplyText(valueLabel);
 
         slider.ValueChanged += (_, e) =>
@@ -607,12 +979,15 @@ public partial class EffectsSettingsPage : ThemePage
 
     private void ToggleEffect(ThemeEffectTarget target, ThemeEffectKind kind, bool isNone)
     {
-        List<ThemeEffectSettings> effects = ThemeSettingsStore.Shared.CurrentTheme.Effects.ToList();
+        ThemeEffectKind previousSelection = target == ThemeEffectTarget.Background ? selectedBackgroundKind : selectedGradientKind;
 
-        if (isNone)
-        {
-            effects.RemoveAll(effect => effect.Target == target);
-        }
+        List<ThemeEffectSettings> effects = ThemeSettingsStore.Shared.CurrentTheme.Effects.ToList();
+        ThemeEffectKind[] previouslyEnabledKinds = effects
+            .Where(effect => effect.Target == target && effect.IsEnabled)
+            .Select(effect => effect.Kind)
+            .ToArray();
+
+        if (isNone) effects.RemoveAll(effect => effect.Target == target);
         else if (target == ThemeEffectTarget.Gradient)
         {
             bool alreadyEnabled = effects.Any(effect => effect.Target == target && effect.Kind == kind && effect.IsEnabled);
@@ -631,10 +1006,52 @@ public partial class EffectsSettingsPage : ThemePage
 
         SaveTheme(ThemeSettingsStore.Shared.CurrentTheme with { Effects = effects.ToArray() });
 
-        if (target == ThemeEffectTarget.Background) selectedBackgroundKind = kind;
-        else selectedGradientKind = kind;
+        ThemeEffectKind nextSelection = isNone ? ThemeEffectKind.None : kind;
 
-        Dispatcher.Dispatch(BuildPage);
+        if (target == ThemeEffectTarget.Background) selectedBackgroundKind = nextSelection;
+        else selectedGradientKind = nextSelection;
+
+        foreach (ThemeEffectKind previousKind in previouslyEnabledKinds) RefreshEffectCard(target, previousKind);
+
+        RefreshEffectCard(target, kind);
+
+        if (kind != ThemeEffectKind.None) RefreshEffectCard(target, ThemeEffectKind.None);
+        if (previousSelection != nextSelection) RefreshEffectSelection(target);
+    }
+
+    private void RefreshEffectCard(ThemeEffectTarget target, ThemeEffectKind kind)
+    {
+        if (!effectCardViews.TryGetValue((target, kind), out (Border Card, Grid Tile, VerticalStackLayout Stack, string Icon) visual)) return;
+
+        bool isNone = kind == ThemeEffectKind.None;
+        bool enabled = !isNone && Theme.Effects.Any(effect => effect.Target == target && effect.Kind == kind && effect.IsEnabled);
+        bool noneSelected = isNone && !Theme.Effects.Any(effect => effect.Target == target && effect.IsEnabled);
+        bool selected = enabled || noneSelected;
+
+        ApplyEffectSurface(visual.Card, selected);
+
+        visual.Card.StrokeThickness = selected ? 1.5 : 1;
+        visual.Card.HeightRequest = enabled ? 72 : 68;
+        visual.Tile.HeightRequest = enabled ? 82 : 78;
+        visual.Stack.Children[0] = new SettingsIconView(visual.Icon, selected ? Color.FromArgb("#DDE5FF") : Color.FromArgb("#A7B6D4"))
+        {
+            WidthRequest = 22,
+            HeightRequest = 22
+        };
+
+        if (enabled && visual.Stack.Children.Count < 3)
+        {
+            Label enabledLabel = new()
+            {
+                Text = "ВКЛЮЧЕНО",
+                FontSize = 7,
+                CharacterSpacing = 0.6
+            };
+
+            SettingsVisuals.ApplyAccent(enabledLabel);
+            visual.Stack.Children.Add(enabledLabel);
+        }
+        else if (!enabled && visual.Stack.Children.Count > 2) visual.Stack.Children.RemoveAt(2);
     }
 
     private void SelectEffectTab(ThemeEffectTarget target, ThemeEffectKind kind)
@@ -642,14 +1059,13 @@ public partial class EffectsSettingsPage : ThemePage
         if (target == ThemeEffectTarget.Background) selectedBackgroundKind = kind;
         else selectedGradientKind = kind;
 
-        Dispatcher.Dispatch(BuildPage);
+        RefreshEffectSelection(target);
     }
 
     private void UpdateSelected(ThemeEffectTarget target, ThemeEffectKind kind, Func<ThemeEffectSettings, ThemeEffectSettings> change)
     {
         ThemeProfile current = ThemeSettingsStore.Shared.CurrentTheme;
         List<ThemeEffectSettings> effects = current.Effects.ToList();
-
         int index = effects.FindIndex(effect => effect.Target == target && effect.Kind == kind);
 
         if (index < 0) effects.Add(change(CreateEffect(kind, target)));
@@ -672,7 +1088,14 @@ public partial class EffectsSettingsPage : ThemePage
         Opacity = 0.35f,
         Scale = 1, 
         Softness = 0.5f, 
-        BlurRadius = kind == ThemeEffectKind.BackgroundBlur ? 8f : 0f,
+        BlurRadius = kind switch
+        {
+            ThemeEffectKind.BackgroundBlur => 8f,
+            ThemeEffectKind.Aurora => 7f,
+            ThemeEffectKind.Highlights => 3f,
+            ThemeEffectKind.LightFlares => 6f,
+            _ => 0f
+        },
         Color = ColorRgba.FromHex("#6EE7D8"), 
         SecondaryColor = ColorRgba.FromHex("#A78BFA")
     };

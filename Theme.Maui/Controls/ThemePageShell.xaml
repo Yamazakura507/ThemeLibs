@@ -13,11 +13,11 @@
         <video:ThemeVideoView x:Name="AudioMediaSource" IsVisible="False" InputTransparent="True"
                              IsLooping="True" IsMuted="False" WidthRequest="2" HeightRequest="2"
                              Opacity="0.01" HorizontalOptions="Start" VerticalOptions="Start" />
-        <WebView x:Name="YouTubeAudioSource" IsVisible="False" InputTransparent="True"
-                 WidthRequest="210" HeightRequest="210" Opacity="0.01"
-                 HorizontalOptions="Start" VerticalOptions="Start" />
-        <WebView x:Name="YouTubeBackground" IsVisible="False" InputTransparent="True"
-                 HorizontalOptions="Fill" VerticalOptions="Fill" />
+        <video:YouTubeWebView x:Name="YouTubeAudioSource" IsVisible="False" InputTransparent="True"
+                              WidthRequest="210" HeightRequest="210" Opacity="0.01"
+                              HorizontalOptions="Start" VerticalOptions="Start" />
+        <video:YouTubeWebView x:Name="YouTubeBackground" IsVisible="False" InputTransparent="True"
+                              HorizontalOptions="Fill" VerticalOptions="Fill" />
         <effects:ThemeEffectsView x:Name="EffectsLayer" />
         <audio:AudioVisualizerView x:Name="AudioVisualizer" InputTransparent="True" />
         <BoxView x:Name="ThemeOverlay" BackgroundColor="{DynamicResource Theme.Colors.Overlay}" InputTransparent="True" />

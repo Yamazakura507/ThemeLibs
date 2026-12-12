@@ -8,18 +8,30 @@ namespace Theme.Maui.Controls;
 /// </summary>
 public partial class SettingsSliderRow : ContentView
 {
+    /// <summary>
+    /// Identifies the bindable property associated with Title.
+    /// </summary>
     public static readonly BindableProperty TitleProperty = BindableProperty.Create(
         nameof(Title), typeof(string), typeof(SettingsSliderRow), string.Empty,
         propertyChanged: static (bindable, _, value) => ((SettingsSliderRow)bindable).TitleLabel.Text = (string)value);
 
+    /// <summary>
+    /// Identifies the bindable property associated with Minimum.
+    /// </summary>
     public static readonly BindableProperty MinimumProperty = BindableProperty.Create(
         nameof(Minimum), typeof(double), typeof(SettingsSliderRow), 0d,
         propertyChanged: static (bindable, _, _) => ((SettingsSliderRow)bindable).ApplyRange());
 
+    /// <summary>
+    /// Identifies the bindable property associated with Maximum.
+    /// </summary>
     public static readonly BindableProperty MaximumProperty = BindableProperty.Create(
         nameof(Maximum), typeof(double), typeof(SettingsSliderRow), 1d,
         propertyChanged: static (bindable, _, _) => ((SettingsSliderRow)bindable).ApplyRange());
 
+    /// <summary>
+    /// Identifies the bindable property associated with Value.
+    /// </summary>
     public static readonly BindableProperty ValueProperty = BindableProperty.Create(
         nameof(Value), typeof(double), typeof(SettingsSliderRow), 0d, BindingMode.TwoWay,
         propertyChanged: static (bindable, oldValue, newValue) => ((SettingsSliderRow)bindable).OnValueChanged((double)oldValue, (double)newValue));
@@ -31,6 +43,9 @@ public partial class SettingsSliderRow : ContentView
         nameof(ValueFormat), typeof(string), typeof(SettingsSliderRow), "0.0",
         propertyChanged: static (bindable, _, _) => ((SettingsSliderRow)bindable).UpdateValueText());
 
+    /// <summary>
+    /// Identifies the bindable property associated with ValueTextColor.
+    /// </summary>
     public static readonly BindableProperty ValueTextColorProperty = BindableProperty.Create(
         nameof(ValueTextColor), typeof(Color), typeof(SettingsSliderRow), null,
         propertyChanged: static (bindable, _, value) =>
@@ -40,6 +55,9 @@ public partial class SettingsSliderRow : ContentView
 
     private bool syncing;
 
+    /// <summary>
+    /// Sets ings slider row.
+    /// </summary>
     public SettingsSliderRow()
     {
         InitializeComponent();
@@ -48,36 +66,54 @@ public partial class SettingsSliderRow : ContentView
         UpdateValueText();
     }
 
+    /// <summary>
+    /// Gets the title value.
+    /// </summary>
     public string Title
     {
         get => (string)GetValue(TitleProperty);
         set => SetValue(TitleProperty, value);
     }
 
+    /// <summary>
+    /// Gets the minimum value.
+    /// </summary>
     public double Minimum
     {
         get => (double)GetValue(MinimumProperty);
         set => SetValue(MinimumProperty, value);
     }
 
+    /// <summary>
+    /// Gets the maximum value.
+    /// </summary>
     public double Maximum
     {
         get => (double)GetValue(MaximumProperty);
         set => SetValue(MaximumProperty, value);
     }
 
+    /// <summary>
+    /// Gets the value value.
+    /// </summary>
     public double Value
     {
         get => (double)GetValue(ValueProperty);
         set => SetValue(ValueProperty, value);
     }
 
+    /// <summary>
+    /// Gets the value format value.
+    /// </summary>
     public string ValueFormat
     {
         get => (string)GetValue(ValueFormatProperty);
         set => SetValue(ValueFormatProperty, value);
     }
 
+    /// <summary>
+    /// Gets the value text color value.
+    /// </summary>
     public Color? ValueTextColor
     {
         get => (Color?)GetValue(ValueTextColorProperty);
@@ -128,6 +164,7 @@ public partial class SettingsSliderRow : ContentView
             SetSlider(Math.Clamp(newValue, ValueSlider.Minimum, ValueSlider.Maximum));
 
         UpdateValueText();
+
         ValueChanged?.Invoke(this, new ValueChangedEventArgs(oldValue, newValue));
     }
 

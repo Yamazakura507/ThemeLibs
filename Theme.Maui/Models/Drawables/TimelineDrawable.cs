@@ -1,13 +1,28 @@
-﻿namespace Theme.Maui.Models.Drawables
+namespace Theme.Maui.Models.Drawables
 {
+    /// <summary>
+    /// Renders the timeline and trim handles used by media editing controls.
+    /// </summary>
     internal sealed class TimelineDrawable : IDrawable
     {
+        /// <summary>
+        /// Gets or sets the maximum duration represented by the timeline.
+        /// </summary>
         public float MaximumSeconds { get; set; } = 600;
 
+        /// <summary>
+        /// Gets or sets the selected trim range start in seconds.
+        /// </summary>
         public float StartSeconds { get; set; }
 
+        /// <summary>
+        /// Gets or sets the selected trim range end in seconds.
+        /// </summary>
         public float EndSeconds { get; set; }
 
+        /// <summary>
+        /// Draws the media trim timeline and its start and end handles.
+        /// </summary>
         public void Draw(ICanvas c, RectF r)
         {
             float left = r.Left + 18;
@@ -28,6 +43,7 @@
             for (int i = 0; i < 10; i++)
             {
                 float frameX = left + 4 + i * (width - 8) / 10;
+
                 c.FillRoundedRectangle(frameX, top + 5, Math.Max(2, width / 13), height - 10, 2);
             }
 

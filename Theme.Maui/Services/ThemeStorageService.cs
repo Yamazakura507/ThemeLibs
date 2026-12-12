@@ -7,9 +7,20 @@ public sealed class ThemeStorageService
 {
     private const string RootKey = "theme.storage.root.v1";
     private static readonly Lazy<ThemeStorageService> lazy = new(() => new ThemeStorageService());
+
+    /// <summary>
+    /// Gets the shared value.
+    /// </summary>
     public static ThemeStorageService Shared => lazy.Value;
 
+    /// <summary>
+    /// Executes the default root operation.
+    /// </summary>
     public string DefaultRoot => Path.Combine(FileSystem.AppDataDirectory, "ThemeStudio");
+
+    /// <summary>
+    /// Gets or sets the current root.
+    /// </summary>
     public string CurrentRoot { get; private set; }
 
     private ThemeStorageService()
@@ -20,6 +31,9 @@ public sealed class ThemeStorageService
         Directory.CreateDirectory(CurrentRoot);
     }
 
+    /// <summary>
+    /// Changes the root directory used by the theme storage service.
+    /// </summary>
     public async Task SetRootAsync(string path, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -39,6 +53,9 @@ public sealed class ThemeStorageService
         Preferences.Default.Set(RootKey, CurrentRoot);
     }
 
+    /// <summary>
+    /// Restores the theme storage directory to its application default.
+    /// </summary>
     public void ResetToDefault()
     {
         CurrentRoot = DefaultRoot;
@@ -47,6 +64,9 @@ public sealed class ThemeStorageService
         Preferences.Default.Remove(RootKey);
     }
 
+    /// <summary>
+    /// Copies the selected media file into theme storage and returns the imported file path.
+    /// </summary>
     public async Task<string> ImportFileAsync(FileResult file, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(file);
@@ -107,6 +127,9 @@ public sealed class ThemeStorageService
         }
     }
 
+    /// <summary>
+    /// Returns the combined size of files currently managed by theme storage.
+    /// </summary>
     public long GetStorageSize()
     {
         if (!Directory.Exists(CurrentRoot)) return 0;
@@ -114,6 +137,8 @@ public sealed class ThemeStorageService
         return Directory.EnumerateFiles(CurrentRoot, "*", SearchOption.AllDirectories).Select(path => new FileInfo(path).Length).Sum();
     }
 
-    public int GetFileCount() => 
-        Directory.Exists(CurrentRoot) ? Directory.EnumerateFiles(CurrentRoot, "*", SearchOption.AllDirectories).Count() : 0;
+    /// <summary>
+    /// Returns the number of files currently managed by theme storage.
+    /// </summary>
+    public int GetFileCount() => Directory.Exists(CurrentRoot) ? Directory.EnumerateFiles(CurrentRoot, "*", SearchOption.AllDirectories).Count() : 0;
 }

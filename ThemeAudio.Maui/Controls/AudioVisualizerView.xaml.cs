@@ -20,6 +20,9 @@ public partial class AudioVisualizerView : ContentView
     private bool isPlaying;
     private TimeSpan position;
 
+    /// <summary>
+    /// Executes the audio visualizer view operation.
+    /// </summary>
     public AudioVisualizerView()
     {
         InitializeComponent();
@@ -29,6 +32,9 @@ public partial class AudioVisualizerView : ContentView
         Unloaded += OnUnloaded;
     }
 
+    /// <summary>
+    /// Applies the supplied visualizer settings and refreshes the rendered visualization.
+    /// </summary>
     public void SetSettings(AudioVisualizerSettings value)
     {
         settings = value.Normalize();
@@ -39,6 +45,9 @@ public partial class AudioVisualizerView : ContentView
         Canvas.Invalidate();
     }
 
+    /// <summary>
+    /// Sets the metadata for the track displayed by the audio visualizer.
+    /// </summary>
     public void SetTrack(AudioTrackMetadata? value)
     {
         metadata = value;
@@ -50,6 +59,9 @@ public partial class AudioVisualizerView : ContentView
         UpdateArtworkLayout();
     }
 
+    /// <summary>
+    /// Sets the spectrum data used to render the audio visualizer.
+    /// </summary>
     public void SetSpectrum(AudioSpectrumTrack? value)
     {
         track = value;
@@ -70,6 +82,9 @@ public partial class AudioVisualizerView : ContentView
         Canvas.Invalidate();
     }
 
+    /// <summary>
+    /// Updates the audio visualizer playback position and playing state.
+    /// </summary>
     public void SetPlayback(TimeSpan value, bool playing)
     {
         position = value;
@@ -123,6 +138,7 @@ public partial class AudioVisualizerView : ContentView
         timer.Interval = TimeSpan.FromMilliseconds(isPlaying ? 33 : 50);
         timer.Tick -= OnTick;
         timer.Tick += OnTick;
+
         UpdateTimer();
     }
 

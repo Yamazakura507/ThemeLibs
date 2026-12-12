@@ -31,7 +31,11 @@ public partial class ThemeAudioPlayerView : ContentView
     private bool externalPlayback;
     private bool externalPlaying;
     private double externalElapsed;
+    private bool isShutdown;
 
+    /// <summary>
+    /// Executes the theme audio player view operation.
+    /// </summary>
     public ThemeAudioPlayerView()
     {
         InitializeComponent();
@@ -42,22 +46,64 @@ public partial class ThemeAudioPlayerView : ContentView
         Unloaded += OnUnloaded;
     }
 
+    /// <summary>
+    /// Occurs when playback changed changes or is raised.
+    /// </summary>
     public event EventHandler? PlaybackChanged;
+    /// <summary>
+    /// Occurs when playback intent changed changes or is raised.
+    /// </summary>
     public event Action<bool>? PlaybackIntentChanged;
+    /// <summary>
+    /// Occurs when external playback requested changes or is raised.
+    /// </summary>
     public event Action<bool>? ExternalPlaybackRequested;
+    /// <summary>
+    /// Occurs when track changed changes or is raised.
+    /// </summary>
     public event Action<AudioTrackMetadata?>? TrackChanged;
+    /// <summary>
+    /// Occurs when spectrum changed changes or is raised.
+    /// </summary>
     public event Action<AudioSpectrumTrack?>? SpectrumChanged;
+    /// <summary>
+    /// Occurs when external volume requested changes or is raised.
+    /// </summary>
     public event Action<float>? ExternalVolumeRequested;
 
+    /// <summary>
+    /// Gets or sets the current track.
+    /// </summary>
     public AudioTrackMetadata? CurrentTrack { get; private set; }
+    /// <summary>
+    /// Gets or sets the spectrum track.
+    /// </summary>
     public AudioSpectrumTrack? SpectrumTrack { get; private set; }
+    /// <summary>
+    /// Executes the playback position operation.
+    /// </summary>
     public TimeSpan PlaybackPosition => TimeSpan.FromSeconds(Math.Max(0, externalPlayback ? externalElapsed : player?.CurrentPosition ?? 0));
+    /// <summary>
+    /// Gets the is playing value.
+    /// </summary>
     public bool IsPlaying => externalPlayback ? externalPlaying : player?.IsPlaying == true;
+    /// <summary>
+    /// Executes the current volume operation.
+    /// </summary>
     public float CurrentVolume => isMuted ? 0f : (float)VolumeSlider.Value;
+    /// <summary>
+    /// Gets the has artwork value.
+    /// </summary>
     public bool HasArtwork => CurrentTrack?.HasArtwork == true;
 
+    /// <summary>
+    /// Updates the title displayed by the shared page header and audio player.
+    /// </summary>
     public void SetPageTitle(string? title) => PageTitleLabel.Text = string.IsNullOrWhiteSpace(title) ? "Приложение" : title;
 
+    /// <summary>
+    /// Enables or disables the audio-player presentation mode.
+    /// </summary>
     public void SetAudioMode(bool enabled)
     {
         audioMode = enabled;
@@ -117,8 +163,13 @@ public partial class ThemeAudioPlayerView : ContentView
 
     private void UpdateMuteButton() => MuteButton.Text = isMuted ? "\U0001F507" : "\U0001F50A";
 
+    /// <summary>
+    /// Displays externally supplied track information and optional spectrum source metadata.
+    /// </summary>
     public void SetExternalTrack(string title, string subtitle, AudioTrackMetadata? metadata = null, string? spectrumSourcePath = null)
     {
+        if (isShutdown) return;
+
         PlaybackIntentChanged?.Invoke(false);
         loadCts?.Cancel();
         loadCts?.Dispose();
@@ -155,6 +206,9 @@ public partial class ThemeAudioPlayerView : ContentView
             _ = AnalyzeSpectrumAsync(spectrumSourcePath, spectrumToken, requestVersion);
     }
 
+    /// <summary>
+    /// Updates the playback state supplied by an external audio playback owner.
+    /// </summary>
     public void SetExternalPlaybackState(bool playing)
     {
         if (!externalPlayback) return;
@@ -168,8 +222,13 @@ public partial class ThemeAudioPlayerView : ContentView
         PlaybackChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>
+    /// Loads the specified audio source, reads its metadata, and prepares it for playback.
+    /// </summary>
     public async Task SetTrackAsync(string? source, CancellationToken cancellationToken = default)
     {
+        if (isShutdown) return;
+
         PlaybackIntentChanged?.Invoke(false);
         loadCts?.Cancel();
         loadCts?.Dispose();
@@ -177,7 +236,6 @@ public partial class ThemeAudioPlayerView : ContentView
         loadCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         CancellationToken token = loadCts.Token;
         long requestVersion = Interlocked.Increment(ref loadVersion);
-
         externalPlayback = false;
         externalPlaying = false;
         SeekSlider.IsEnabled = true;
@@ -252,11 +310,9 @@ public partial class ThemeAudioPlayerView : ContentView
                     playerStream = newStream;
                     player = newPlayer;
                     playerAttached = true;
-
                     newPlayer.Volume = isMuted ? 0f : (float)VolumeSlider.Value;
                     newPlayer.Loop = repeatEnabled;
                     newPlayer.PlaybackEnded += OnPlaybackEnded;
-
                     CurrentTrack = metadata;
                     SpectrumTrack = precomputedSpectrum;
 
@@ -329,6 +385,7 @@ public partial class ThemeAudioPlayerView : ContentView
                 if (requestVersion != Volatile.Read(ref loadVersion)) return;
 
                 SpectrumTrack = null;
+
                 SpectrumChanged?.Invoke(null);
             });
         }
@@ -398,6 +455,9 @@ public partial class ThemeAudioPlayerView : ContentView
         #endif
     }
 
+    /// <summary>
+    /// Loads a playlist and selects the requested initial track.
+    /// </summary>
     public async Task SetPlaylistAsync(IEnumerable<string> tracks, int selectedIndex = 0, CancellationToken cancellationToken = default)
     {
         playlist.Clear();
@@ -408,6 +468,9 @@ public partial class ThemeAudioPlayerView : ContentView
         await SetTrackAsync(currentIndex < 0 ? null : playlist[currentIndex], cancellationToken);
     }
 
+    /// <summary>
+    /// Starts playback of the currently loaded track when a playable source is available.
+    /// </summary>
     public void Play()
     {
         if (externalPlayback)
@@ -447,12 +510,14 @@ public partial class ThemeAudioPlayerView : ContentView
         PlaybackChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>
+    /// Pauses the current track without clearing the selected source or playlist.
+    /// </summary>
     public void Pause() => PauseCore(publishIntent: true);
 
     private void PauseCore(bool publishIntent)
     {
         if (publishIntent) PlaybackIntentChanged?.Invoke(false);
-
         if (externalPlayback)
         {
             externalPlaying = false;
@@ -488,6 +553,9 @@ public partial class ThemeAudioPlayerView : ContentView
         PlaybackChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>
+    /// Stops playback and resets the current playback session.
+    /// </summary>
     public void Stop()
     {
         if (externalPlayback)
@@ -528,6 +596,9 @@ public partial class ThemeAudioPlayerView : ContentView
         PlaybackChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>
+    /// Advances to the next track in the current playlist and starts playback.
+    /// </summary>
     public async Task PlayNextAsync(CancellationToken cancellationToken = default)
     {
         if (playlist.Count == 0) return;
@@ -539,6 +610,9 @@ public partial class ThemeAudioPlayerView : ContentView
         Play();
     }
 
+    /// <summary>
+    /// Returns to the previous track in the current playlist and starts playback.
+    /// </summary>
     public async Task PlayPreviousAsync(CancellationToken cancellationToken = default)
     {
         if (playlist.Count == 0) return;
@@ -558,12 +632,10 @@ public partial class ThemeAudioPlayerView : ContentView
 
             return source;
         }
-
         if (string.Equals(cachedRemotePath, source, StringComparison.Ordinal) && File.Exists(cachedRemotePath)) return cachedRemotePath;
 
         string extension = Path.GetExtension(uri.AbsolutePath);
         string destination = Path.Combine(FileSystem.CacheDirectory, $"theme-track-{Guid.NewGuid():N}{(string.IsNullOrWhiteSpace(extension) ? ".media" : extension)}");
-
         using HttpResponseMessage response = await Http.GetAsync(source, HttpCompletionOption.ResponseHeadersRead, token);
 
         response.EnsureSuccessStatusCode();
@@ -590,7 +662,7 @@ public partial class ThemeAudioPlayerView : ContentView
         return destination;
     }
 
-    private void ReleasePlayer()
+    private void ReleasePlayer(bool updateUi = true)
     {
         try 
         { 
@@ -638,6 +710,8 @@ public partial class ThemeAudioPlayerView : ContentView
             Debug.WriteLine($"Audio stream dispose: {exception.Message}"); 
         }
 
+        if (!updateUi || isShutdown) return;
+
         PlayPauseButton.Text = "▶";
         updatingPosition = true;
 
@@ -646,49 +720,67 @@ public partial class ThemeAudioPlayerView : ContentView
             SeekSlider.Value = 0;
             SeekSlider.Maximum = 1;
         }
-        finally 
-        { 
-            updatingPosition = false; 
+        finally
+        {
+            updatingPosition = false;
         }
     }
 
+    /// <summary>
+    /// Stops playback, cancels pending operations, and releases audio-player resources.
+    /// </summary>
     public void Shutdown()
     {
-        loadCts?.Cancel();
-        loadCts?.Dispose();
+        if (isShutdown) return;
 
+        isShutdown = true;
+
+        CancellationTokenSource? activeLoad = loadCts;
         loadCts = null;
+
+        try
+        {
+            activeLoad?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // A completed load may have disposed its token source concurrently.
+        }
+        finally
+        {
+            activeLoad?.Dispose();
+        }
 
         Interlocked.Increment(ref loadVersion);
 
-        try 
-        { 
-            if (positionTimer?.IsRunning == true) positionTimer.Stop(); 
-        } catch { }
-
-        if (externalPlayback)
+        try
         {
-            try 
-            {
-                Pause(); 
-            } catch { }
+            if (positionTimer?.IsRunning == true) positionTimer.Stop();
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine($"Audio timer shutdown: {exception.Message}");
         }
 
-        
-        ReleasePlayer();
+        if (positionTimer is not null)
+        {
+            positionTimer.Tick -= OnPositionTick;
+            positionTimer = null;
+        }
 
-        externalPlayback = false;
         externalPlaying = false;
+        externalPlayback = false;
 
-        try 
-        { 
-            positionTimer?.Tick -= OnPositionTick; 
-        } catch { }
+        ReleasePlayer(updateUi: false);
 
-        try 
-        { 
-            positionTimer?.Stop(); 
-        } catch { }
+        PlaybackChanged = null;
+        PlaybackIntentChanged = null;
+        ExternalPlaybackRequested = null;
+        ExternalVolumeRequested = null;
+        TrackChanged = null;
+        SpectrumChanged = null;
+
+        Unloaded -= OnUnloaded;
     }
 
     private void SetArtwork(byte[]? bytes)
@@ -727,6 +819,8 @@ public partial class ThemeAudioPlayerView : ContentView
 
     private void OnPositionTick(object? sender, EventArgs e)
     {
+        if (isShutdown) return;
+
         try
         {
             if (externalPlayback)
@@ -789,8 +883,12 @@ public partial class ThemeAudioPlayerView : ContentView
 
     private void OnPlaybackEnded(object? sender, EventArgs e)
     {
+        if (isShutdown) return;
+
         MainThread.BeginInvokeOnMainThread(async () =>
         {
+            if (isShutdown) return;
+
             if (repeatEnabled && player is not null)
             {
                 player.Seek(0);
@@ -815,10 +913,6 @@ public partial class ThemeAudioPlayerView : ContentView
         else Play();
     }
 
-    private async void OnPreviousClicked(object? sender, EventArgs e) => await PlayPreviousAsync();
-
-    private async void OnNextClicked(object? sender, EventArgs e) => await PlayNextAsync();
-
     private void OnStopClicked(object? sender, EventArgs e) => Stop();
 
     private void OnRepeatClicked(object? sender, EventArgs e)
@@ -832,8 +926,10 @@ public partial class ThemeAudioPlayerView : ContentView
 
     private void OnUnloaded(object? sender, EventArgs e)
     {
-        try 
-        { 
+        if (isShutdown) return;
+
+        try
+        {
             PauseCore(publishIntent: false); 
         }
         catch (Exception exception)

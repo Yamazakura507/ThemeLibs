@@ -8,6 +8,9 @@ namespace ThemeAudio.Maui.Services;
 /// </summary>
 public static class AudioMetadataReader
 {
+    /// <summary>
+    /// Reads audio metadata from the specified file and returns the parsed track information.
+    /// </summary>
     public static Task<AudioTrackMetadata> ReadAsync(string path, CancellationToken cancellationToken = default) =>
         Task.Run(() => Read(path), cancellationToken);
 

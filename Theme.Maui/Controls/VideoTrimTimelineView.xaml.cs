@@ -5,14 +5,19 @@ namespace Theme.Maui.Controls;
 /// <summary>
 /// Compact draggable video in/out timeline similar to a non-linear editor.
 /// </summary>
-public sealed class VideoTrimTimelineView : ContentView
+public sealed partial class VideoTrimTimelineView : ContentView
 {
-    private readonly GraphicsView canvas;
     private readonly TimelineDrawable drawable = new();
     private bool draggingStart;
 
+    /// <summary>
+    /// Occurs when range changed changes or is raised.
+    /// </summary>
     public event Action<float, float>? RangeChanged;
 
+    /// <summary>
+    /// Gets the maximum seconds value.
+    /// </summary>
     public float MaximumSeconds
     {
         get => drawable.MaximumSeconds;
@@ -24,6 +29,9 @@ public sealed class VideoTrimTimelineView : ContentView
         }
     }
 
+    /// <summary>
+    /// Gets the start seconds value.
+    /// </summary>
     public float StartSeconds
     {
         get => drawable.StartSeconds;
@@ -35,6 +43,9 @@ public sealed class VideoTrimTimelineView : ContentView
         }
     }
 
+    /// <summary>
+    /// Gets the end seconds value.
+    /// </summary>
     public float EndSeconds
     {
         get => drawable.EndSeconds;
@@ -46,15 +57,14 @@ public sealed class VideoTrimTimelineView : ContentView
         }
     }
 
+    /// <summary>
+    /// Executes the video trim timeline view operation.
+    /// </summary>
     public VideoTrimTimelineView()
     {
-        canvas = new GraphicsView 
-        { 
-            Drawable = drawable, 
-            HeightRequest = 74, 
-            HorizontalOptions = LayoutOptions.Fill 
-        };
-        Content = canvas;
+        InitializeComponent();
+
+        canvas.Drawable = drawable;
 
         canvas.StartInteraction += OnTouchStart;
         canvas.DragInteraction += OnTouchDrag;

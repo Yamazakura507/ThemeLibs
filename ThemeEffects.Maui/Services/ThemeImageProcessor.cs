@@ -9,6 +9,9 @@ namespace ThemeEffects.Maui.Services;
 /// </summary>
 public static class ThemeImageProcessor
 {
+    /// <summary>
+    /// Processes the supplied image data using the requested theme effects and returns the resulting image bytes.
+    /// </summary>
     public static async ValueTask<byte[]> ProcessAsync(
         byte[] sourceBytes,
         ColorEffectSettings? colorEffects = null,
@@ -68,9 +71,7 @@ public static class ThemeImageProcessor
             using (SKCanvas blurCanvas = new(blurred))
             using (SKPaint paint = new()
             {
-                ImageFilter = SKImageFilter.CreateBlur(
-                    Math.Clamp(blurRadius, 0.1f, 24f), 
-                    Math.Clamp(blurRadius, 0.1f, 24f))
+                ImageFilter = SKImageFilter.CreateBlur(Math.Clamp(blurRadius, 0.1f, 24f), Math.Clamp(blurRadius, 0.1f, 24f))
             })
                 blurCanvas.DrawBitmap(bitmap, 0, 0, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None), paint);
 

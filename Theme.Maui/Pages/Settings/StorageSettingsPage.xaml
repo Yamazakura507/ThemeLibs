@@ -23,7 +23,22 @@
                                TextColor="{DynamicResource Theme.Colors.Muted}" />
                         <Label x:Name="CurrentFolderLabel" Text="…" FontSize="13"
                                LineBreakMode="CharacterWrap" />
-                        <Entry x:Name="StoragePathEntry" Placeholder="Полный путь к папке" />
+                        <Grid ColumnDefinitions="*,44" ColumnSpacing="8">
+                            <Entry x:Name="StoragePathEntry" Grid.Column="0"
+                                   Placeholder="Полный путь к папке" />
+                            <Border x:Name="BrowseFolderButton" Grid.Column="1"
+                                    WidthRequest="44" HeightRequest="44"
+                                    Padding="0" VerticalOptions="Center"
+                                    Background="{DynamicResource Theme.Brushes.SurfaceElevated}"
+                                    Stroke="{DynamicResource Theme.Colors.Border}"
+                                    StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 12"
+                                    SemanticProperties.Description="Выбрать папку хранения">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnBrowseFolderTapped" />
+                                </Border.GestureRecognizers>
+                            </Border>
+                        </Grid>
                         <Button Text="Применить папку" Clicked="OnApplyFolderClicked" />
                         <Button Text="Вернуть папку приложения" Clicked="OnResetFolderClicked"
                                 Background="{DynamicResource Theme.Brushes.SurfaceElevated}"

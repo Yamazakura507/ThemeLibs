@@ -1,9 +1,8 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Theme.Maui.Models;
 
 namespace Theme.Maui.Services;
-
-public sealed record WallpaperEngineItem(string Name, string Source, bool IsVideo, string? Preview, bool IsScenePreview = false);
 
 /// <summary>
 /// Discovers accessible Wallpaper Engine video/image wallpapers; scene and web projects require the original renderer.
@@ -12,6 +11,9 @@ public static class WallpaperEngineService
 {
     private const string AndroidCompanionPackage = "io.wallpaperengine.weclient";
 
+    /// <summary>
+    /// Gets the is android companion value.
+    /// </summary>
     public static bool IsAndroidCompanion
     {
         get
@@ -24,6 +26,9 @@ public static class WallpaperEngineService
         }
     }
 
+    /// <summary>
+    /// Checks whether Wallpaper Engine is installed in a supported Steam library.
+    /// </summary>
     public static bool IsInstalled()
     {
         #if WINDOWS
@@ -44,6 +49,9 @@ public static class WallpaperEngineService
         #endif
     }
 
+    /// <summary>
+    /// Attempts to launch the Wallpaper Engine companion application and reports whether it was started.
+    /// </summary>
     public static bool TryOpenCompanion()
     {
         #if ANDROID
@@ -68,116 +76,209 @@ public static class WallpaperEngineService
         #endif
     }
 
-    public static IReadOnlyList<WallpaperEngineItem> GetAvailableWallpapers()
+    /// <summary>
+    /// Returns the supported Wallpaper Engine media files discovered in the installed libraries.
+    /// </summary>
+    public static IReadOnlyList<WallpaperEngineItem> GetAvailableWallpapers(CancellationToken cancellationToken = default)
     {
         #if WINDOWS
         List<WallpaperEngineItem> result = [];
+        HashSet<string> seenProjectIds = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> seenSources = new(StringComparer.OrdinalIgnoreCase);
 
-        foreach (string root in GetWorkshopRoots().Where(Directory.Exists))
+        foreach (string root in GetWorkshopRoots()
+            .Where(Directory.Exists)
+            .Select(Path.GetFullPath)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             IEnumerable<string> folders;
-            try 
-            { 
-                folders = Directory.EnumerateDirectories(root).ToArray(); 
+
+            try
+            {
+                folders = Directory.EnumerateDirectories(root)
+                    .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
             }
-            catch (IOException) 
-            { 
-                continue; 
+            catch (IOException)
+            {
+                continue;
             }
-            catch (UnauthorizedAccessException) 
-            { 
-                continue; 
+            catch (UnauthorizedAccessException)
+            {
+                continue;
+            }
+            catch (System.Security.SecurityException)
+            {
+                continue;
             }
 
             foreach (string folder in folders)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 try
                 {
+                    string projectId = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
+
+                    if (seenProjectIds.Contains(projectId)) continue;
+
                     string projectPath = Path.Combine(folder, "project.json");
                     string? type = null;
                     string? projectTitle = null;
                     string? declaredFile = null;
+                    string? previewName = null;
 
                     if (File.Exists(projectPath))
                     {
                         using JsonDocument document = JsonDocument.Parse(File.ReadAllText(projectPath));
                         JsonElement project = document.RootElement;
 
-                        if (project.TryGetProperty("type", out JsonElement typeElement)) type = typeElement.GetString()?.ToLowerInvariant();
-                        if (project.TryGetProperty("title", out JsonElement titleElement)) projectTitle = titleElement.GetString();
-                        if (project.TryGetProperty("file", out JsonElement fileElement)) declaredFile = fileElement.GetString();
+                        type = project.ReadStringProperty("type")?.ToLowerInvariant();
+                        projectTitle = project.ReadStringProperty("title");
+                        declaredFile = project.ReadStringProperty("file");
+                        previewName = project.ReadStringProperty("preview");
                     }
 
                     string folderRoot = Path.GetFullPath(folder) + Path.DirectorySeparatorChar;
                     string? declaredPath = 
                         string.IsNullOrWhiteSpace(declaredFile) ? null : Path.GetFullPath(Path.Combine(folder, declaredFile));
+
                     if (declaredPath is not null && !declaredPath.StartsWith(folderRoot, StringComparison.OrdinalIgnoreCase)) declaredPath = null;
-
-                    string? previewName = null;
-                    string projectFile = Path.Combine(folder, "project.json");
-
-                    if (File.Exists(projectFile))
-                    {
-                        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(projectFile));
-
-                        if (document.RootElement.TryGetProperty("preview", out JsonElement previewElement)) previewName = previewElement.GetString();
-                    }
 
                     string? declaredPreview = 
                         string.IsNullOrWhiteSpace(previewName) ? null : Path.GetFullPath(Path.Combine(folder, previewName));
 
                     if (declaredPreview is not null 
                         && (!declaredPreview.StartsWith(folderRoot, StringComparison.OrdinalIgnoreCase) 
-                        || !File.Exists(declaredPreview) 
-                        || !IsSupportedMedia(declaredPreview))) declaredPreview = null;
+                            || !File.Exists(declaredPreview) 
+                            || !declaredPreview.IsImage())) declaredPreview = null;
 
-                    string[] media = Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Where(IsSupportedMedia).ToArray();
+                    string? source = declaredPath is not null 
+                                        && File.Exists(declaredPath) 
+                                        && declaredPath.IsSupportedMedia() 
+                                        && !declaredPath.IsPreviewAsset() ? declaredPath : null;
 
-                    string[] contentMedia = media.Where(path => !IsPreviewAsset(path)).ToArray();
-                    IReadOnlyList<string> sourceCandidates = contentMedia.Length > 0 ? contentMedia : media;
+                    if (source is null)
+                    {
+                        string[] media = folder.EnumerateSupportedMedia(, cancellationToken);
+                        string[] contentMedia = media.Where(path => !path.IsPreviewAsset()).ToArray();
+                        IReadOnlyList<string> candidates = contentMedia.Length > 0 ? contentMedia : media;
 
-                    bool isScenePreview = false;
-
-                    string? source;
-                    if (declaredPath is not null 
-                        && File.Exists(declaredPath) 
-                        && IsSupportedMedia(declaredPath) 
-                        && !IsPreviewAsset(declaredPath)) source = declaredPath;
-                    else if (type is "scene" or "web" or "video") source = SelectBestMedia(sourceCandidates, preferVideo: true);
-                    else if (type == "image") source = SelectBestMedia(sourceCandidates, preferVideo: false);
-                    else source = SelectBestMedia(sourceCandidates, preferVideo: true);
+                        source =  candidates.SelectBestMedia(preferVideo: type != "image");
+                    }
 
                     if (source is null) continue;
 
-                    isScenePreview = IsPreviewAsset(source) 
+                    source = Path.GetFullPath(source);
+
+                    if (!seenSources.Add(source)) continue;
+
+                    seenProjectIds.Add(projectId);
+
+                    bool isScenePreview = source.IsPreviewAsset() 
                         || declaredPreview is not null 
                         && string.Equals(source, declaredPreview, StringComparison.OrdinalIgnoreCase);
 
-                    string? preview = declaredPreview ?? 
-                        Directory.EnumerateFiles(folder, "*", SearchOption.TopDirectoryOnly).FirstOrDefault(path =>
-                                Path.GetFileName(path).StartsWith("preview", StringComparison.OrdinalIgnoreCase) && IsImage(path))
-                        ?? (IsImage(source) ? source : null);
+                    string? preview = 
+                        declaredPreview ?? folder.FindTopLevelPreview(cancellationToken) ?? (source.IsImage() ? source : null);
 
                     result.Add(new WallpaperEngineItem(
-                        string.IsNullOrWhiteSpace(projectTitle) ? Path.GetFileName(folder) : projectTitle,
+                        string.IsNullOrWhiteSpace(projectTitle) ? projectId : projectTitle,
                         source,
                         IsVideo(source),
                         preview,
                         isScenePreview));
-
                 }
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }
                 catch (JsonException) { }
+                catch (ArgumentException) { }
+                catch (NotSupportedException) { }
+                catch (InvalidOperationException) { }
+                catch (System.Security.SecurityException) { }
             }
         }
-        return result;
+
+        return result
+            .OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(item => item.Source, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
         #else
         return [];
         #endif
     }
 
-    #if WINDOWS
+    private static string? ReadStringProperty(this JsonElement element, string propertyName) 
+        => element.ValueKind == JsonValueKind.Object 
+        && element.TryGetProperty(propertyName, out JsonElement value) 
+        && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+#if WINDOWS
+    private static string[] EnumerateSupportedMedia(this string projectFolder, CancellationToken cancellationToken)
+    {
+        const int maxFilesPerDirectory = 256;
+        const int maxSubdirectories = 32;
+        const int maxTotalFiles = 512;
+
+        List<string> media = new(capacity: 32);
+
+        void AddFiles(string directory, int limit)
+        {
+            foreach (string file in Directory.EnumerateFiles(directory, "*", SearchOption.TopDirectoryOnly).Take(limit))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (file.IsSupportedMedia()) media.Add(file);
+                if (media.Count >= maxTotalFiles) return;
+            }
+        }
+
+        AddFiles(projectFolder, maxFilesPerDirectory);
+
+        if (media.Count >= maxTotalFiles) return media.ToArray();
+
+        int visitedDirectories = 0;
+
+        foreach (string directory in Directory.EnumerateDirectories(projectFolder, "*", SearchOption.TopDirectoryOnly))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (++visitedDirectories > maxSubdirectories) break;
+
+            string name = Path.GetFileName(directory);
+
+            if (name.Equals("node_modules", StringComparison.OrdinalIgnoreCase) 
+                || name.Equals(".git", StringComparison.OrdinalIgnoreCase) 
+                || name.Equals("cache", StringComparison.OrdinalIgnoreCase) 
+                || name.Equals("temp", StringComparison.OrdinalIgnoreCase) 
+                || name.Equals("logs", StringComparison.OrdinalIgnoreCase) 
+                || ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)) continue;
+
+            AddFiles(directory, 32);
+
+            if (media.Count >= maxTotalFiles) break;
+        }
+
+        return media.ToArray();
+    }
+
+    private static string? FindTopLevelPreview(this string projectFolder, CancellationToken cancellationToken)
+    {
+        foreach (string file in Directory.EnumerateFiles(projectFolder, "*", SearchOption.TopDirectoryOnly).Take(256))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (Path.GetFileName(file).StartsWith("preview", StringComparison.OrdinalIgnoreCase) && file.IsImage()) return file;
+        }
+
+        return null;
+    }
+#endif
+
+#if WINDOWS
     private static bool IsEngineProcessRunning() =>
         System.Diagnostics.Process.GetProcessesByName("wallpaper64").Length > 0 ||
         System.Diagnostics.Process.GetProcessesByName("wallpaperservice64").Length > 0;
@@ -248,20 +349,20 @@ public static class WallpaperEngineService
 
         return steamRoots.Select(root => Path.Combine(root, "steamapps", "workshop", "content", "431960"));
     }
-    #endif
+#endif
 
-    private static bool IsPreviewAsset(string path)
+    private static bool IsPreviewAsset(this string path)
     {
         string name = Path.GetFileNameWithoutExtension(path);
 
-        return name.StartsWith("preview", StringComparison.OrdinalIgnoreCase) ||
-               name.StartsWith("thumb", StringComparison.OrdinalIgnoreCase) ||
-               name.StartsWith("thumbnail", StringComparison.OrdinalIgnoreCase) ||
-               name.StartsWith("poster", StringComparison.OrdinalIgnoreCase);
+        return name.StartsWith("preview", StringComparison.OrdinalIgnoreCase) 
+               || name.StartsWith("thumb", StringComparison.OrdinalIgnoreCase) 
+               || name.StartsWith("thumbnail", StringComparison.OrdinalIgnoreCase) 
+               || name.StartsWith("poster", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static string? SelectBestMedia(IEnumerable<string> paths, bool preferVideo) =>  paths
-        .OrderBy(path => preferVideo ? (IsVideo(path) ? 0 : 1) : (IsImage(path) ? 0 : 1))
+    private static string? SelectBestMedia(this IEnumerable<string> paths, bool preferVideo) =>  paths
+        .OrderBy(path => preferVideo ? (path.IsVideo() ? 0 : 1) : (path.IsImage() ? 0 : 1))
         .ThenByDescending(path =>
         {
             try 
@@ -275,10 +376,11 @@ public static class WallpaperEngineService
         })
         .FirstOrDefault();
 
-    private static bool IsSupportedMedia(string path) => IsImage(path) || IsVideo(path);
+    private static bool IsSupportedMedia(this string path) => IsImage(path) || IsVideo(path);
 
-    private static bool IsImage(string path) =>
+    private static bool IsImage(this string path) =>
         new[] { ".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif" }.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
-    private static bool IsVideo(string path) =>
+    
+    private static bool IsVideo(this string path) =>
         new[] { ".mp4", ".webm", ".m4v", ".mov", ".mkv", ".avi", ".wmv", ".mpeg", ".mpg" }.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 }

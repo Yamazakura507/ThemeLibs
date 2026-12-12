@@ -8,15 +8,34 @@ namespace ThemeCoreLib.Models;
 /// </summary>
 public sealed record ThemeProfile
 {
+    /// <summary>
+    /// Gets the name.
+    /// </summary>
     public string Name { get; init; } = "Полночь";
+
+    /// <summary>
+    /// Gets the background kind.
+    /// </summary>
     public ThemeBackgroundKind BackgroundKind { get; init; } = ThemeBackgroundKind.Gradient;
+
+    /// <summary>
+    /// Executes the base color operation.
+    /// </summary>
     public ColorRgba BaseColor { get; init; } = ColorRgba.FromHex("#111827");
+
+    /// <summary>
+    /// Executes the gradient operation.
+    /// </summary>
     public ColorGradient Gradient { get; init; } = new()
     {
         Stops = [new(0, ColorRgba.FromHex("#111827")), new(0.52f, ColorRgba.FromHex("#312E81")), new(1, ColorRgba.FromHex("#0F766E"))],
         AngleDegrees = 25,
         Repeat = true
     };
+
+    /// <summary>
+    /// Gets the palette.
+    /// </summary>
     public IReadOnlyList<ColorRgba> Palette { get; init; } =
     [
         ColorRgba.FromHex("#0F172A"),
@@ -24,40 +43,155 @@ public sealed record ThemeProfile
         ColorRgba.FromHex("#0F766E"),
         ColorRgba.FromHex("#A855F7")
     ];
+
+    /// <summary>
+    /// Gets the source.
+    /// </summary>
     public string? Source { get; init; }
+
+    /// <summary>
+    /// Gets the last video kind.
+    /// </summary>
     public ThemeBackgroundKind LastVideoKind { get; init; } = ThemeBackgroundKind.Video;
+
     /// <summary>
     /// Last source selected for each file-backed background kind.
     /// </summary>
     public ThemeBackgroundSources BackgroundSources { get; init; } = new();
+
+    /// <summary>
+    /// Gets the mute video.
+    /// </summary>
     public bool MuteVideo { get; init; } = true;
+
+    /// <summary>
+    /// Gets the overlay opacity.
+    /// </summary>
     public float OverlayOpacity { get; init; } = 0.12f;
+
+    /// <summary>
+    /// Gets the interface color mode.
+    /// </summary>
     public ThemeInterfaceColorMode InterfaceColorMode { get; init; } = ThemeInterfaceColorMode.Solid;
+
+    /// <summary>
+    /// Gets the real live enabled.
+    /// </summary>
     public bool RealLiveEnabled { get; init; }
+
+    /// <summary>
+    /// Gets the real live refresh milliseconds.
+    /// </summary>
     public int RealLiveRefreshMilliseconds { get; init; } = 500;
+
+    /// <summary>
+    /// Gets the visualizer.
+    /// </summary>
     public ThemeVisualizerKind Visualizer { get; init; } = ThemeVisualizerKind.Bars;
+
+    /// <summary>
+    /// Executes the audio visualizer operation.
+    /// </summary>
     public AudioVisualizerSettings AudioVisualizer { get; init; } = new();
+
+    /// <summary>
+    /// Executes the interface operation.
+    /// </summary>
     public ThemeInterfaceSettings Interface { get; init; } = new();
+
+    /// <summary>
+    /// Executes the text operation.
+    /// </summary>
     public ThemeTextSettings Text { get; init; } = new();
+
+    /// <summary>
+    /// Gets the image extensions.
+    /// </summary>
     public IReadOnlyList<string> ImageExtensions { get; init; } = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"];
+
+    /// <summary>
+    /// Gets the video extensions.
+    /// </summary>
     public IReadOnlyList<string> VideoExtensions { get; init; } = [".mp4", ".m4v", ".mov", ".webm", ".mkv"];
+
+    /// <summary>
+    /// Gets the audio extensions.
+    /// </summary>
     public IReadOnlyList<string> AudioExtensions { get; init; } = [".mp3", ".m4a", ".aac", ".wav", ".flac", ".ogg", ".mp4"];
+
+    /// <summary>
+    /// Gets the effects.
+    /// </summary>
     public IReadOnlyList<ThemeEffectSettings> Effects { get; init; } = [];
+
+    /// <summary>
+    /// Gets the image color effects.
+    /// </summary>
     public ColorEffectSettings? ImageColorEffects { get; init; }
+
+    /// <summary>
+    /// Gets the image blur radius.
+    /// </summary>
     public float ImageBlurRadius { get; init; }
+
+    /// <summary>
+    /// Gets the image fill mode.
+    /// </summary>
     public string ImageFillMode { get; init; } = "Cover";
+
+    /// <summary>
+    /// Gets the image auto adapt enabled.
+    /// </summary>
     public bool ImageAutoAdaptEnabled { get; init; } = true;
+
+    /// <summary>
+    /// Gets the image overlay opacity.
+    /// </summary>
     public float ImageOverlayOpacity { get; init; }
 
+    /// <summary>
+    /// Gets the image scale.
+    /// </summary>
     public float ImageScale { get; init; } = 1f;
+
+    /// <summary>
+    /// Gets the image offset x.
+    /// </summary>
     public float ImageOffsetX { get; init; }
+
+    /// <summary>
+    /// Gets the image offset y.
+    /// </summary>
     public float ImageOffsetY { get; init; }
+
+    /// <summary>
+    /// Gets the video scale.
+    /// </summary>
     public float VideoScale { get; init; } = 1f;
+
+    /// <summary>
+    /// Gets the video offset x.
+    /// </summary>
     public float VideoOffsetX { get; init; }
+
+    /// <summary>
+    /// Gets the video offset y.
+    /// </summary>
     public float VideoOffsetY { get; init; }
+
+    /// <summary>
+    /// Gets the video start seconds.
+    /// </summary>
     public float VideoStartSeconds { get; init; }
+
+    /// <summary>
+    /// Gets the video end seconds.
+    /// </summary>
     public float VideoEndSeconds { get; init; }
 
+    /// <summary>
+    /// Returns a normalized settings copy with values constrained to the supported ranges.
+    /// </summary>
     public ThemeProfile Normalize()
     {
         ColorGradient gradient = Gradient.Normalize();
@@ -105,5 +239,8 @@ public sealed record ThemeProfile
         return normalized.Length == 0 ? defaults : normalized;
     }
 
+    /// <summary>
+    /// Executes the default operation.
+    /// </summary>
     public static ThemeProfile Default => new();
 }

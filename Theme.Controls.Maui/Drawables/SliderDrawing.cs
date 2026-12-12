@@ -1,9 +1,15 @@
-﻿using Theme.Controls.Maui.Enums;
+using Theme.Controls.Maui.Enums;
 
 namespace Theme.Controls.Maui.Drawables
 {
+    /// <summary>
+    /// Draws the visual track and thumb used by the themed slider control.
+    /// </summary>
     internal sealed class SliderDrawing(ThemeSlider owner) : IDrawable
     {
+        /// <summary>
+        /// Draws the slider track, filled range, and thumb within the supplied bounds.
+        /// </summary>
         public void Draw(ICanvas canvas, RectF bounds)
         {
             float left = 10, right = Math.Max(11, bounds.Width - 10), centerY = bounds.Height / 2;

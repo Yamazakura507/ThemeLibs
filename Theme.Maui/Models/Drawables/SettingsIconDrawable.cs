@@ -1,7 +1,13 @@
-﻿namespace Theme.Maui.Models.Drawables
+namespace Theme.Maui.Models.Drawables
 {
+    /// <summary>
+    /// Renders the vector-style icon used by settings controls.
+    /// </summary>
     internal sealed class SettingsIconDrawable(string name, Color color) : IDrawable
     {
+        /// <summary>
+        /// Draws the settings icon glyph inside the supplied rectangle.
+        /// </summary>
         public void Draw(ICanvas canvas, RectF rect)
         {
             float s = MathF.Min(rect.Width, rect.Height);
@@ -130,6 +136,13 @@
                     canvas.DrawLine(13, 14, 18, 14);
                     canvas.DrawLine(13, 18, 18, 18);
                     break;
+                case "text":
+                    canvas.DrawLine(4, 5, 20, 5);
+                    canvas.DrawLine(12, 5, 12, 19);
+                    canvas.DrawLine(8, 19, 16, 19);
+                    canvas.DrawLine(6, 9, 10, 9);
+                    canvas.DrawLine(14, 9, 18, 9);
+                    break;
                 case "wallpaper":
                     canvas.DrawRoundedRectangle(2.5f, 4, 19, 16, 2.5f);
                     canvas.DrawCircle(8, 10, 1.5f);
@@ -231,8 +244,28 @@
                     }
                     break;
                 case "rain":
-                case "matrixrain":
                     for (int i = 0; i < 4; i++) canvas.DrawLine(5 + i * 5, 5 + (i % 2) * 2, 3 + i * 5, 17 + (i % 2) * 2);
+                    break;
+                case "matrixrain":
+                    for (int i = 0; i < 3; i++)
+                    {
+                        canvas.DrawLine(5 + i * 7, 4, 5 + i * 7, 20);
+                        canvas.FillRectangle(3 + i * 7, 7 + i % 2 * 4, 4, 2);
+                    }
+                    break;
+                case "matrix-digits":
+                    canvas.DrawRoundedRectangle(3, 5, 7, 14, 1.4f);
+                    canvas.DrawLine(15, 8, 18, 5);
+                    canvas.DrawLine(18, 5, 18, 19);
+                    canvas.DrawLine(14, 19, 21, 19);
+                    break;
+                case "matrix-blocks":
+                    canvas.FillRoundedRectangle(4, 5, 5, 5, 1);
+                    canvas.FillRoundedRectangle(11, 5, 5, 5, 1);
+                    canvas.FillRoundedRectangle(18, 5, 3, 5, 1);
+                    canvas.FillRoundedRectangle(4, 12, 5, 5, 1);
+                    canvas.FillRoundedRectangle(11, 12, 5, 5, 1);
+                    canvas.FillRoundedRectangle(18, 12, 3, 5, 1);
                     break;
                 case "stars":
                 case "fireflies":
@@ -246,6 +279,19 @@
                     Star(canvas, 12, 12, 4, 1.2f);
                     break;
                 case "aurora":
+                    for (int i = 0; i < 3; i++)
+                    {
+                        PathF curtain = new();
+                        float xx = 5 + i * 7;
+
+                        curtain.MoveTo(xx, 3);
+                        curtain.CurveTo(xx - 4, 8, xx + 4, 14, xx, 21);
+
+                        canvas.StrokeSize = i == 1 ? 3f : 2f;
+
+                        canvas.DrawPath(curtain);
+                    }
+                    break;
                 case "wavelines":
                 case "gradientflow":
                 case "gradientripple":
@@ -272,11 +318,23 @@
                     for (int i = 0; i < 8; i++) canvas.FillCircle(4 + (i * 7 % 17), 4 + (i * 11 % 17), 0.9f);
                     break;
                 case "lightrays":
-                case "lightflares":
-                case "highlights":
                     Star(canvas, 12, 12, 8, 1.2f);
                     canvas.DrawLine(3, 3, 7, 7);
                     canvas.DrawLine(17, 17, 21, 21);
+                    break;
+                case "highlights":
+                    canvas.StrokeSize = 3f;
+
+                    canvas.DrawLine(2, 17, 9, 10);
+                    canvas.DrawLine(8, 19, 15, 12);
+                    canvas.DrawLine(14, 20, 21, 13);
+
+                    canvas.StrokeSize = 1f;
+                    break;
+                case "lightflares":
+                    Star(canvas, 12, 12, 9, 1.8f);
+                    canvas.DrawCircle(12, 12, 5);
+                    canvas.DrawCircle(19, 6, 1.5f);
                     break;
                 case "vignette":
                     canvas.DrawRoundedRectangle(3, 3, 18, 18, 3);

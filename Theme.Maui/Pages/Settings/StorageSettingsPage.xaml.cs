@@ -4,13 +4,41 @@ using Theme.Maui.Services;
 
 namespace Theme.Maui.Pages.Settings;
 
+/// <summary>
+/// Provides storage settings page functionality.
+/// </summary>
 public partial class StorageSettingsPage : ThemePage
 {
-    private string selectedTab = "folder";
+    /// <summary>
+    /// Disables the unused private theme shell while this page's Body is hosted by SettingsHomePage.
+    /// </summary>
+    protected override bool SuppressThemeMedia => true;
 
+    /// <summary>
+    /// Prevents the detached settings shell from starting a second background audio player.
+    /// </summary>
+    protected override bool SuppressBackgroundAudioPlayback => true;
+
+    private string selectedTab = "folder";
+    private readonly Dictionary<string, Border> storageTabs = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Executes the storage settings page operation.
+    /// </summary>
     public StorageSettingsPage()
     {
         InitializeComponent();
+
+        BrowseFolderButton.Content = new SettingsIconView( "folder", Color.FromArgb("#B8C6E2"))
+        {
+            WidthRequest = 20,
+            HeightRequest = 20,
+            HorizontalOptions = LayoutOptions.Center,
+            VerticalOptions = LayoutOptions.Center
+        };
+        #if !WINDOWS
+        BrowseFolderButton.IsVisible = false;
+        #endif
 
         LoadSavedTheme();
         BuildTabs();
@@ -20,13 +48,30 @@ public partial class StorageSettingsPage : ThemePage
 
     private void BuildTabs()
     {
-        StorageTabs.Children.Clear();
-        StorageTabs.Children.Add(CreateTab("folder", "folder", "Расположение"));
-        StorageTabs.Children.Add(CreateTab("usage", "storage", "Использование"));
-        StorageTabs.Children.Add(CreateTab("info", "effects", "Справка"));
+        if (storageTabs.Count == 0)
+        {
+            AddStorageTab("folder", "folder", "Расположение");
+            AddStorageTab("usage", "storage", "Использование");
+            AddStorageTab("info", "effects", "Справка");
+        }
+
+        UpdateTabSelection();
     }
 
-    private View CreateTab(string key, string icon, string title)
+    private void AddStorageTab(string key, string icon, string title)
+    {
+        Border tab = CreateTab(key, icon, title);
+
+        storageTabs.Add(key, tab);
+        StorageTabs.Children.Add(tab);
+    }
+
+    private void UpdateTabSelection()
+    {
+        foreach ((string key, Border tab) in storageTabs) SettingsVisuals.ApplySurface(tab, key == selectedTab);
+    }
+
+    private Border CreateTab(string key, string icon, string title)
     {
         bool selected = key == selectedTab;
         Border border = new()
@@ -70,13 +115,16 @@ public partial class StorageSettingsPage : ThemePage
         UsageScroll.IsVisible = key == "usage";
         InfoScroll.IsVisible = key == "info";
 
-        BuildTabs();
+        UpdateTabSelection();
 
         StatusLabel.Text = string.Empty;
 
         if (key == "usage") RefreshInfo();
     }
 
+    /// <summary>
+    /// Reloads the page controls from the current persisted theme settings.
+    /// </summary>
     public void RefreshFromStore() => RefreshInfo();
 
     private async void OnApplyFolderClicked(object? sender, EventArgs e)
@@ -93,6 +141,45 @@ public partial class StorageSettingsPage : ThemePage
         {
             await DisplayAlertAsync("Не удалось выбрать папку", exception.Message, "Закрыть");
         }
+    }
+
+    private async void OnBrowseFolderTapped(object? sender, TappedEventArgs e)
+    {
+        #if WINDOWS
+        try
+        {
+            Microsoft.UI.Xaml.Window? nativeWindow = Application.Current?.Windows.FirstOrDefault()?.Handler?.PlatformView as Microsoft.UI.Xaml.Window;
+
+            if (nativeWindow is null) throw new InvalidOperationException("Не удалось получить окно приложения для выбора папки.");
+
+            Windows.Storage.Pickers.FolderPicker picker = new()
+            {
+                SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.DocumentsLibrary
+            };
+
+            picker.FileTypeFilter.Add("*");
+
+            nint windowHandle = WinRT.Interop.WindowNative.GetWindowHandle(nativeWindow);
+
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, windowHandle);
+
+            Windows.Storage.StorageFolder? folder = await picker.PickSingleFolderAsync();
+
+            if (folder is null) return;
+
+            StoragePathEntry.Text = folder.Path;
+            StatusLabel.Text = "Папка выбрана. Нажмите «Применить папку», чтобы сохранить.";
+        }
+        catch (Exception exception)
+        {
+            await DisplayAlertAsync("Не удалось открыть выбор папки", exception.Message, "Закрыть");
+        }
+        #else
+        await DisplayAlertAsync(
+            "Выбор папки",
+            "Системный диалог выбора папки доступен в версии для Windows. На Android укажите путь к доступной папке вручную.",
+            "Закрыть");
+        #endif
     }
 
     private void OnResetFolderClicked(object? sender, EventArgs e)

@@ -7,12 +7,30 @@ namespace ThemeCoreLib.Models;
 /// </summary>
 public sealed record ThemeBackgroundSources
 {
+    /// <summary>
+    /// Gets the image.
+    /// </summary>
     public string? Image { get; init; }
+    /// <summary>
+    /// Gets the video.
+    /// </summary>
     public string? Video { get; init; }
+    /// <summary>
+    /// Gets the you tube.
+    /// </summary>
     public string? YouTube { get; init; }
+    /// <summary>
+    /// Gets the audio.
+    /// </summary>
     public string? Audio { get; init; }
+    /// <summary>
+    /// Gets the wallpaper engine.
+    /// </summary>
     public string? WallpaperEngine { get; init; }
 
+    /// <summary>
+    /// Returns the source configured for the specified background kind.
+    /// </summary>
     public string? Get(ThemeBackgroundKind kind) => kind switch
     {
         ThemeBackgroundKind.Image => Image,
@@ -23,6 +41,9 @@ public sealed record ThemeBackgroundSources
         _ => null
     };
 
+    /// <summary>
+    /// Returns a copy of the background source collection with the source for the specified background kind updated.
+    /// </summary>
     public ThemeBackgroundSources Set(ThemeBackgroundKind kind, string? source) => kind switch
     {
         ThemeBackgroundKind.Image => this with { Image = source },

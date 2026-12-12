@@ -1,16 +1,37 @@
-﻿namespace Theme.Maui.Models.Drawables
+namespace Theme.Maui.Models.Drawables
 {
+    /// <summary>
+    /// Renders the zoom track and thumb used by media framing controls.
+    /// </summary>
     internal sealed class ZoomDrawable : IDrawable
     {
+        /// <summary>
+        /// Gets or sets the normalized zoom value represented by the control.
+        /// </summary>
         public double Value { get; set; } = 1d;
+        /// <summary>
+        /// Gets or sets the background color of the zoom track.
+        /// </summary>
         public Color TrackColor { get; set; } = Color.FromArgb("#263552");
 
+        /// <summary>
+        /// Gets or sets the color of the completed portion of the zoom track.
+        /// </summary>
         public Color ProgressColor { get; set; } = Color.FromArgb("#806DFF");
 
+        /// <summary>
+        /// Gets or sets the fill color of the zoom thumb.
+        /// </summary>
         public Color ThumbColor { get; set; } = Color.FromArgb("#A9A1FF");
 
+        /// <summary>
+        /// Gets or sets the outline color of the zoom thumb.
+        /// </summary>
         public Color ThumbStrokeColor { get; set; } = Color.FromArgb("#E8E8FF");
 
+        /// <summary>
+        /// Draws the zoom track, progress, and thumb.
+        /// </summary>
         public void Draw(ICanvas canvas, RectF rect)
         {
             if (rect.Width <= 0 || rect.Height <= 0) return;

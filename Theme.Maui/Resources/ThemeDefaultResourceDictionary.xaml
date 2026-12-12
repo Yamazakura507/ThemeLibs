@@ -10,17 +10,31 @@
     <SolidColorBrush x:Key="Theme.Brushes.Surface" Color="#151C2E" />
     <SolidColorBrush x:Key="Theme.Brushes.SurfaceElevated" Color="#202A40" />
     <SolidColorBrush x:Key="Theme.Brushes.SurfaceSelected" Color="#303B5C" />
+    <SolidColorBrush x:Key="Theme.Brushes.Input" Color="#1C2539" />
     <Color x:Key="Theme.Colors.Text">#F4F7FF</Color>
     <Color x:Key="Theme.Colors.Muted">#A5B1C7</Color>
     <Color x:Key="Theme.Colors.Accent">#8B7CFF</Color>
     <Color x:Key="Theme.Colors.AccentSoft">#302B59</Color>
+    <Color x:Key="Theme.Colors.AccentSecondary">#46C7B4</Color>
+    <Color x:Key="Theme.Colors.AccentSecondarySoft">#244E53</Color>
     <Color x:Key="Theme.Colors.Border">#43506A</Color>
+    <SolidColorBrush x:Key="Theme.Brushes.DepthBorder" Color="#43506A" />
     <Color x:Key="Theme.Colors.Overlay">#CC000000</Color>
     <Color x:Key="Theme.Colors.HeaderBackground">#CC111827</Color>
     <Color x:Key="Theme.Colors.Success">#55D6A7</Color>
     <Color x:Key="Theme.Colors.Warning">#FFCC70</Color>
     <Color x:Key="Theme.Colors.Danger">#FF7486</Color>
     <x:Int32 x:Key="Theme.Metrics.CornerRadius">14</x:Int32>
+    <Color x:Key="Theme.Colors.ControlBackground">#8B7CFF</Color>
+    <Color x:Key="Theme.Colors.ControlText">#FFFFFF</Color>
+    <Color x:Key="Theme.Colors.ControlBorder">#8B7CFF</Color>
+    <SolidColorBrush x:Key="Theme.Brushes.Control" Color="#8B7CFF" />
     <x:Double x:Key="Theme.Metrics.BorderThickness">1</x:Double>
+    <x:Double x:Key="Theme.Metrics.ControlBorderThickness">0.8</x:Double>
     <x:Double x:Key="Theme.Metrics.ControlHeight">44</x:Double>
+    <x:Boolean x:Key="Theme.Interface.CandyEnabled">False</x:Boolean>
+    <x:Boolean x:Key="Theme.Interface.DepthEnabled">False</x:Boolean>
+    <x:Double x:Key="Theme.Interface.DepthStrength">0.5</x:Double>
+    <x:Double x:Key="Theme.Text.FontSize">14</x:Double>
+    <x:String x:Key="Theme.Text.FontFamily">Segoe UI</x:String>
 </ResourceDictionary>

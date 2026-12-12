@@ -18,8 +18,21 @@ public sealed class ThemeSettingsStore
         WriteIndented = false
     };
 
+    private readonly object persistenceSync = new();
+    private CancellationTokenSource? pendingPersistence;
+    private long persistenceVersion;
+    private IDispatcherTimer? themeNotificationTimer;
+    private ThemeProfile pendingNotification = ThemeProfile.Default;
+    private bool notificationPending;
+
+    /// <summary>
+    /// Gets the shared value.
+    /// </summary>
     public static ThemeSettingsStore Shared => lazy.Value;
 
+    /// <summary>
+    /// Gets or sets the current theme.
+    /// </summary>
     public ThemeProfile CurrentTheme { get; private set; }
 
     /// <summary>
@@ -27,38 +40,171 @@ public sealed class ThemeSettingsStore
     /// </summary>
     public bool AudioPlaybackRequested { get; private set; }
 
+    /// <summary>
+    /// Stores whether background audio playback has been requested by the user.
+    /// </summary>
     public void SetAudioPlaybackRequested(bool requested) => AudioPlaybackRequested = requested;
 
+    /// <summary>
+    /// Occurs when theme changed changes or is raised.
+    /// </summary>
     public event EventHandler<ThemeProfile>? ThemeChanged;
 
     private ThemeSettingsStore() => CurrentTheme = Load();
 
+    /// <summary>
+    /// Normalizes and persists the supplied theme profile, optionally restoring the source associated with its background kind.
+    /// </summary>
     public void Save(ThemeProfile profile, bool restoreSourceForBackgroundSwitch = true)
+    {
+        CurrentTheme = PrepareProfile(profile, restoreSourceForBackgroundSwitch);
+
+        SchedulePersistence(CurrentTheme);
+        ScheduleThemeChanged();
+    }
+
+    /// <summary>
+    /// Updates the in-memory theme and notifies active pages without writing to persistent storage.
+    /// Use this for high-frequency editor previews, followed by <see cref="CommitPreview"/>.
+    /// </summary>
+    public void Preview(ThemeProfile profile, bool restoreSourceForBackgroundSwitch = true)
+    {
+        CurrentTheme = PrepareProfile(profile, restoreSourceForBackgroundSwitch);
+
+        ScheduleThemeChanged();
+    }
+
+    /// <summary>
+    /// Persists the latest previewed profile without broadcasting a duplicate theme change.
+    /// </summary>
+    public void CommitPreview() => SchedulePersistence(CurrentTheme);
+
+    private void ScheduleThemeChanged()
+    {
+        if (!MainThread.IsMainThread)
+        {
+            MainThread.BeginInvokeOnMainThread(ScheduleThemeChanged);
+
+            return;
+        }
+
+        pendingNotification = CurrentTheme;
+        notificationPending = true;
+
+        themeNotificationTimer ??= Application.Current?.Dispatcher.CreateTimer();
+
+        if (themeNotificationTimer is null)
+        {
+            notificationPending = false;
+
+            ThemeChanged?.Invoke(this, pendingNotification);
+
+            return;
+        }
+
+        themeNotificationTimer.Interval = TimeSpan.FromMilliseconds(24);
+        themeNotificationTimer.IsRepeating = false;
+        themeNotificationTimer.Tick -= OnThemeNotificationTick;
+        themeNotificationTimer.Tick += OnThemeNotificationTick;
+
+        if (!themeNotificationTimer.IsRunning) themeNotificationTimer.Start();
+    }
+
+    private void OnThemeNotificationTick(object? sender, EventArgs e)
+    {
+        themeNotificationTimer?.Stop();
+
+        if (!notificationPending) return;
+
+        notificationPending = false;
+
+        ThemeChanged?.Invoke(this, pendingNotification);
+    }
+
+    private void SchedulePersistence(ThemeProfile profile)
+    {
+        CancellationTokenSource request = new();
+        CancellationTokenSource? previous;
+        long version;
+
+        lock (persistenceSync)
+        {
+            version = ++persistenceVersion;
+            previous = pendingPersistence;
+            pendingPersistence = request;
+        }
+
+        try 
+        { 
+            previous?.Cancel(); 
+        }
+        catch (ObjectDisposedException) { }
+
+        _ = PersistLatestAsync(profile, request, version);
+    }
+
+    private async Task PersistLatestAsync(ThemeProfile profile, CancellationTokenSource request, long version)
+    {
+        CancellationToken token = request.Token;
+
+        try
+        {
+            await Task.Delay(180, token).ConfigureAwait(false);
+
+            string json = await Task.Run(() => JsonSerializer.Serialize(profile, JsonOptions), token).ConfigureAwait(false);
+
+            token.ThrowIfCancellationRequested();
+
+            lock (persistenceSync)
+            {
+                if (version != persistenceVersion || !ReferenceEquals(pendingPersistence, request)) return;
+            }
+
+            Preferences.Default.Set(ThemeKey, json);
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer profile superseded this persistence request.
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine($"Theme settings persistence: {exception.Message}");
+        }
+        finally
+        {
+            lock (persistenceSync)
+            {
+                if (ReferenceEquals(pendingPersistence, request)) pendingPersistence = null;
+            }
+
+            request.Dispose();
+        }
+    }
+
+    private ThemeProfile PrepareProfile(ThemeProfile profile, bool restoreSourceForBackgroundSwitch)
     {
         ThemeProfile previous = CurrentTheme;
         ThemeProfile next = profile ?? ThemeProfile.Default;
 
         if (previous.BackgroundKind is ThemeBackgroundKind.Video or ThemeBackgroundKind.YouTube)
             next = next with { LastVideoKind = previous.BackgroundKind };
+
         if (next.BackgroundKind is ThemeBackgroundKind.Video or ThemeBackgroundKind.YouTube)
             next = next with { LastVideoKind = next.BackgroundKind };
 
         ThemeBackgroundSources sources = next.BackgroundSources ?? previous.BackgroundSources ?? new ThemeBackgroundSources();
 
         if (restoreSourceForBackgroundSwitch) sources = sources.Set(previous.BackgroundKind, previous.Source);
-
-        if (restoreSourceForBackgroundSwitch 
-            && previous.BackgroundKind != next.BackgroundKind 
+        if (restoreSourceForBackgroundSwitch
+            && previous.BackgroundKind != next.BackgroundKind
             && string.Equals(next.Source, previous.Source, StringComparison.Ordinal))
         {
             next = next with { Source = sources.Get(next.BackgroundKind) };
         }
 
         sources = sources.Set(next.BackgroundKind, next.Source);
-        CurrentTheme = (next with { BackgroundSources = sources }).Normalize();
 
-        Preferences.Default.Set(ThemeKey, JsonSerializer.Serialize(CurrentTheme, JsonOptions));
-        ThemeChanged?.Invoke(this, CurrentTheme);
+        return (next with { BackgroundSources = sources }).Normalize();
     }
 
     /// <summary>

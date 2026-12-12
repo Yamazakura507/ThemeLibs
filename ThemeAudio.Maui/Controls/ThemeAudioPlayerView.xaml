@@ -54,18 +54,10 @@
                     </Grid>
                 </VerticalStackLayout>
                 <HorizontalStackLayout Grid.Column="2" Spacing="3" VerticalOptions="Center">
-                    <Button Text="◀" Clicked="OnPreviousClicked" Padding="5,3"
-                            MinimumWidthRequest="29" MinimumHeightRequest="30"
-                            FontSize="10" CornerRadius="9" />
                     <Button x:Name="PlayPauseButton" Text="▶" Clicked="OnPlayPauseClicked"
                             Padding="5,3" MinimumWidthRequest="34" MinimumHeightRequest="34"
                             FontSize="11" CornerRadius="10" />
                     <Button Text="■" Clicked="OnStopClicked" Padding="5,3"
-                            MinimumWidthRequest="29" MinimumHeightRequest="30"
-                            FontSize="10" CornerRadius="9"
-                            BackgroundColor="{DynamicResource Theme.Colors.SurfaceElevated}"
-                            TextColor="{DynamicResource Theme.Colors.Text}" />
-                    <Button Text="▶|" Clicked="OnNextClicked" Padding="5,3"
                             MinimumWidthRequest="29" MinimumHeightRequest="30"
                             FontSize="10" CornerRadius="9"
                             BackgroundColor="{DynamicResource Theme.Colors.SurfaceElevated}"

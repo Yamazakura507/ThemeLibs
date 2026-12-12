@@ -10,6 +10,9 @@ using Math = System.Math;
 
 namespace Theme.Maui.Controls;
 
+/// <summary>
+/// Connects the cross-platform theme video view to its native platform media player.
+/// </summary>
 public partial class ThemeVideoViewHandler : ViewHandler<ThemeVideoView, VideoView>
 {
     private MediaPlayer? currentPlayer;
@@ -134,27 +137,25 @@ public partial class ThemeVideoViewHandler : ViewHandler<ThemeVideoView, VideoVi
 
             return;
         }
-
         if (view.IsPlaying && trimRunnable is not null) trimHandler?.PostDelayed(trimRunnable, 180);
     }
 
     private static void MapSource(ThemeVideoViewHandler handler, ThemeVideoView view)
     {
         handler.currentPlayer?.SetOnSeekCompleteListener(null);
+
         handler.currentPlayer = null;
         handler.isSeeking = false;
+
         handler.PlatformView.StopPlayback();
 
         if (string.IsNullOrWhiteSpace(view.Source)) return;
 
         Uri? parsed = null;
 
-        if (Uri.TryCreate(view.Source, UriKind.Absolute, out Uri? absolute) && (absolute.Scheme is "http" or "https" or "file")) 
-            parsed = absolute;
+        if (Uri.TryCreate(view.Source, UriKind.Absolute, out Uri? absolute) && (absolute.Scheme is "http" or "https" or "file")) parsed = absolute;
 
-        AndroidUri androidUri = parsed is null
-            ? AndroidUri.FromFile(new JavaFile(Path.GetFullPath(view.Source)))!
-            : AndroidUri.Parse(parsed.AbsoluteUri)!;
+        AndroidUri androidUri = parsed is null ? AndroidUri.FromFile(new JavaFile(Path.GetFullPath(view.Source)))! : AndroidUri.Parse(parsed.AbsoluteUri)!;
 
         handler.PlatformView.SetVideoURI(androidUri);
     }
@@ -183,7 +184,6 @@ public partial class ThemeVideoViewHandler : ViewHandler<ThemeVideoView, VideoVi
 
             return;
         }
-
         if (handler.currentPlayer is not null) handler.SeekToTrimStart();
         else handler.PlatformView.Start();
     }

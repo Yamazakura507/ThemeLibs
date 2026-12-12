@@ -28,7 +28,10 @@ public static class ThemeBackgroundPaletteService
     private static string? cachedWindowsSource;
     #endif
 
-    public static async Task<IReadOnlyList<ColorRgba>> AnalyzeAsync(ThemeProfile profile, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Analyzes the selected theme background and extracts a representative color palette.
+    /// </summary>
+    public static async Task<IReadOnlyList<ColorRgba>> AnalyzeAsync(this ThemeProfile profile, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(profile);
 
@@ -36,26 +39,24 @@ public static class ThemeBackgroundPaletteService
 
         if (string.IsNullOrWhiteSpace(source)) return [];
 
-        string cacheKey = CreateCacheKey(profile.BackgroundKind, source);
+        string cacheKey = profile.BackgroundKind.CreateCacheKey(source);
 
         if (Cache.TryGetValue(cacheKey, out IReadOnlyList<ColorRgba>? cached)) return cached;
-
-        if ((profile.BackgroundKind == ThemeBackgroundKind.Video && !IsYouTubeSource(source)) ||
-            (profile.BackgroundKind == ThemeBackgroundKind.WallpaperEngine && IsVideoSource(source)))
+        if ((profile.BackgroundKind == ThemeBackgroundKind.Video && !source.IsYouTubeSource()) ||
+            (profile.BackgroundKind == ThemeBackgroundKind.WallpaperEngine && source.IsVideoSource()))
         {
-            IReadOnlyList<ColorRgba> initialFramePalette = await AnalyzeVideoFrameAsync(profile, 0, cancellationToken);
+            IReadOnlyList<ColorRgba> initialFramePalette = await profile.AnalyzeVideoFrameAsync(0, cancellationToken);
 
-            if (initialFramePalette.Count > 0) return CachePalette(cacheKey, initialFramePalette);
+            if (initialFramePalette.Count > 0) return cacheKey.CachePalette(initialFramePalette);
         }
 
         using ColorAnalyzer analyzer = new();
-
         ColorAnalysisResult result;
 
         switch (profile.BackgroundKind)
         {
             case ThemeBackgroundKind.Image:
-                result = IsHttpSource(source)
+                result = source.IsHttpSource()
                     ? await analyzer.AnalyzeUrlAsync(source, desiredColors: 8, cancellationToken: cancellationToken)
                     : await analyzer.AnalyzeImageAsync(source, desiredColors: 8, cancellationToken: cancellationToken);
                 break;
@@ -68,9 +69,9 @@ public static class ThemeBackgroundPaletteService
                 result = await analyzer.AnalyzeYouTubeAsync(source, audioOnly: false, desiredColors: 8, cancellationToken: cancellationToken);
                 break;
             case ThemeBackgroundKind.Audio:
-                result = IsYouTubeSource(source)
+                result = source.IsYouTubeSource()
                     ? await analyzer.AnalyzeYouTubeAsync(source, audioOnly: true, desiredColors: 8, cancellationToken: cancellationToken)
-                    : IsHttpSource(source)
+                    : source.IsHttpSource()
                         ? await analyzer.AnalyzeUrlAsync(source, treatAsAudio: true, desiredColors: 8, cancellationToken: cancellationToken)
                         : await analyzer.AnalyzeAudioAsync(source, desiredColors: 8, cancellationToken: cancellationToken);
                 break;
@@ -79,8 +80,7 @@ public static class ThemeBackgroundPaletteService
                     Path.GetExtension(source).Equals(".pkg", StringComparison.OrdinalIgnoreCase)) return [];
                 result = await analyzer.AnalyzeWallpaperEngineAsync(source, desiredColors: 8, cancellationToken: cancellationToken);
                 break;
-            default:
-                return [];
+            default: return [];
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -89,10 +89,10 @@ public static class ThemeBackgroundPaletteService
 
         if (palette.Count == 0) return [];
 
-        return CachePalette(cacheKey, palette);
+        return cacheKey.CachePalette(palette);
     }
 
-    private static IReadOnlyList<ColorRgba> CachePalette(string cacheKey, IReadOnlyList<ColorRgba> palette)
+    private static IReadOnlyList<ColorRgba> CachePalette(this string cacheKey, IReadOnlyList<ColorRgba> palette)
     {
         if (palette.Count == 0) return [];
 
@@ -105,13 +105,13 @@ public static class ThemeBackgroundPaletteService
         return palette;
     }
 
-    private static bool IsVideoSource(string source) =>
+    private static bool IsVideoSource(this string source) =>
         Path.GetExtension(source).ToLowerInvariant() is ".mp4" or ".m4v" or ".mov" or ".webm" or ".mkv" or ".avi" or ".wmv";
 
     /// <summary>
     /// Analyzes one frame at the current native playback position.
     /// </summary>
-    public static async Task<IReadOnlyList<ColorRgba>> AnalyzeVideoFrameAsync(ThemeProfile profile, float positionSeconds, CancellationToken cancellationToken = default)
+    public static async Task<IReadOnlyList<ColorRgba>> AnalyzeVideoFrameAsync(this ThemeProfile profile, float positionSeconds, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(profile);
 
@@ -126,30 +126,37 @@ public static class ThemeBackgroundPaletteService
         frame = await Task.Run(() =>
         {
             using MediaMetadataRetriever retriever = new();
+
             retriever.SetDataSource(source);
-            using Bitmap bitmap = retriever.GetFrameAtTime(
-                (long)(Math.Max(0, positionSeconds) * 1_000_000d),
-                Android.Media.Option.ClosestSync)
+
+            using Bitmap bitmap = retriever.GetFrameAtTime((long)(Math.Max(0, positionSeconds) * 1_000_000d), Option.ClosestSync)
                 ?? throw new InvalidDataException("Не удалось получить кадр Android-видеоплеера.");
             using MemoryStream stream = new();
+
             bitmap.Compress(Bitmap.CompressFormat.Png!, 90, stream);
+
             return stream.ToArray();
         }, cancellationToken);
         #elif WINDOWS
-        MediaComposition composition = await GetWindowsCompositionAsync(source, cancellationToken);
+        MediaComposition composition = await source.GetWindowsCompositionAsync(cancellationToken);
         using var imageStream = await composition.GetThumbnailAsync(
             TimeSpan.FromSeconds(Math.Max(0, positionSeconds)),
             480, 0, VideoFramePrecision.NearestFrame);
         using DataReader reader = new(imageStream.GetInputStreamAt(0));
         uint byteCount = checked((uint)imageStream.Size);
+
         await reader.LoadAsync(byteCount);
+
         frame = new byte[byteCount];
+
         reader.ReadBytes(frame);
         #else
         frame = await analyzer.MediaDecoder.ExtractVideoFrameAtAsync(
             source, TimeSpan.FromSeconds(Math.Max(0, positionSeconds)), cancellationToken);
         #endif
+
         cancellationToken.ThrowIfCancellationRequested();
+
         ColorAnalysisResult result = 
             await analyzer.AnalyzeImageAsync(frame, desiredColors: 8, source: Path.GetFileName(source), cancellationToken);
 
@@ -157,9 +164,10 @@ public static class ThemeBackgroundPaletteService
     }
 
     #if WINDOWS
-    private static async Task<MediaComposition> GetWindowsCompositionAsync(string source, CancellationToken cancellationToken)
+    private static async Task<MediaComposition> GetWindowsCompositionAsync(this string source, CancellationToken cancellationToken)
     {
         await WindowsCompositionGate.WaitAsync(cancellationToken);
+
         try
         {
             if (cachedWindowsComposition is not null &&
@@ -186,28 +194,28 @@ public static class ThemeBackgroundPaletteService
     /// <summary>
     /// Returns the two colors visible in a moving gradient at the current animation time.
     /// </summary>
-    public static IReadOnlyList<ColorRgba> CreateGradientFramePalette(ThemeProfile profile, double elapsedSeconds)
+    public static IReadOnlyList<ColorRgba> CreateGradientFramePalette(this ThemeProfile profile, double elapsedSeconds)
     {
         ColorGradient gradient = profile.Gradient.Normalize();
-        ThemeEffectSettings? flow = FindGradientEffect(profile, ThemeEffectKind.GradientFlow);
-        ThemeEffectSettings? hueCycle = FindGradientEffect(profile, ThemeEffectKind.GradientHueCycle);
-        ThemeEffectSettings? pulse = FindGradientEffect(profile, ThemeEffectKind.GradientPulse);
+        ThemeEffectSettings? flow = profile.FindGradientEffect(ThemeEffectKind.GradientFlow);
+        ThemeEffectSettings? hueCycle = profile.FindGradientEffect(ThemeEffectKind.GradientHueCycle);
+        ThemeEffectSettings? pulse = profile.FindGradientEffect(ThemeEffectKind.GradientPulse);
 
         double phase = flow is null ? 0d : elapsedSeconds * 0.035d * flow.Speed * flow.Intensity * Math.Tau;
         float offset = flow is null ? 0.5f : (float)((1d - Math.Cos(phase)) * 0.5d);
         float hueShift = hueCycle is null ? 0f : (float)(elapsedSeconds * 18d * hueCycle.Speed * hueCycle.Intensity % 360d);
         float brightness = pulse is null ? 1f : 1f + 0.12f * pulse.Intensity * MathF.Sin((float)(elapsedSeconds * 0.7d * pulse.Speed));
 
-        ColorRgba first = ApplyMotionColor(gradient.SampleAt(offset, 0.5f), hueShift, brightness);
-        ColorRgba second = ApplyMotionColor(gradient.SampleAt(1f - offset, 0.5f), hueShift, brightness);
+        ColorRgba first = gradient.SampleAt(offset, 0.5f).ApplyMotionColor(hueShift, brightness);
+        ColorRgba second = gradient.SampleAt(1f - offset, 0.5f).ApplyMotionColor(hueShift, brightness);
 
         return new[] { first, second };
     }
 
-    private static ThemeEffectSettings? FindGradientEffect(ThemeProfile profile, ThemeEffectKind kind) =>
+    private static ThemeEffectSettings? FindGradientEffect(this ThemeProfile profile, ThemeEffectKind kind) =>
         profile.Effects.FirstOrDefault(effect => effect.IsEnabled && effect.Target == ThemeEffectTarget.Gradient && effect.Kind == kind);
 
-    private static ColorRgba ApplyMotionColor(ColorRgba color, float hueShift, float brightness)
+    private static ColorRgba ApplyMotionColor(this ColorRgba color, float hueShift, float brightness)
     {
         if (Math.Abs(hueShift) > 0.001f)
         {
@@ -222,10 +230,11 @@ public static class ThemeBackgroundPaletteService
                 Math.Clamp(color.B * brightness, 0f, 1f),
                 color.A);
         }
+
         return color;
     }
 
-    private static string CreateCacheKey(ThemeBackgroundKind kind, string source)
+    private static string CreateCacheKey(this ThemeBackgroundKind kind, string source)
     {
         if (File.Exists(source))
         {
@@ -238,11 +247,11 @@ public static class ThemeBackgroundPaletteService
         return $"{kind}:{source}";
     }
 
-    private static bool IsHttpSource(string source) => Uri.TryCreate(source, UriKind.Absolute, out Uri? uri) && uri.Scheme is "http" or "https";
+    private static bool IsHttpSource(this string source) => Uri.TryCreate(source, UriKind.Absolute, out Uri? uri) && uri.Scheme is "http" or "https";
 
-    private static bool IsYouTubeSource(string source) =>
-        Uri.TryCreate(source, UriKind.Absolute, out Uri? uri) &&
-        uri.Scheme is "http" or "https" &&
-        (uri.Host.Contains("youtube.com", StringComparison.OrdinalIgnoreCase) ||
-         uri.Host.Contains("youtu.be", StringComparison.OrdinalIgnoreCase));
+    private static bool IsYouTubeSource(this string source) =>
+        Uri.TryCreate(source, UriKind.Absolute, out Uri? uri) 
+        && uri.Scheme is "http" or "https" 
+        && (uri.Host.Contains("youtube.com", StringComparison.OrdinalIgnoreCase) 
+            || uri.Host.Contains("youtu.be", StringComparison.OrdinalIgnoreCase));
 }

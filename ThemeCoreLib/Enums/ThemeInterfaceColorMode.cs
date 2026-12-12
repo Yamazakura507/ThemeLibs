@@ -5,6 +5,12 @@ namespace ThemeCoreLib.Enums;
 /// </summary>
 public enum ThemeInterfaceColorMode
 {
+    /// <summary>
+    /// Specifies the solid option.
+    /// </summary>
     Solid,
+    /// <summary>
+    /// Specifies the gradient option.
+    /// </summary>
     Gradient
 }

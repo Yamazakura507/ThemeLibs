@@ -9,8 +9,21 @@ using ThemeCoreLib.Models;
 
 namespace Theme.Maui.Pages.Settings;
 
+/// <summary>
+/// Provides audio settings page functionality.
+/// </summary>
 public partial class AudioSettingsPage : ThemePage
 {
+    /// <summary>
+    /// Prevents an embedded audio editor from creating an unused page background player.
+    /// </summary>
+    protected override bool SuppressThemeMedia => true;
+
+    /// <summary>
+    /// Keeps audio playback owned by the shared theme shell when this editor is embedded.
+    /// </summary>
+    protected override bool SuppressBackgroundAudioPlayback => true;
+
     private static readonly ThemeVisualizerKind[] Visualizers = Enum.GetValues<ThemeVisualizerKind>();
     private AudioTrackMetadata? track;
     private string? sourcePath;
@@ -29,6 +42,9 @@ public partial class AudioSettingsPage : ThemePage
     private bool isPickingAudio;
     private Action<AudioTrackMetadata?, AudioSpectrumTrack?, TimeSpan, bool>? visualizerSink;
 
+    /// <summary>
+    /// Registers the callback used to publish the current audio visualization state.
+    /// </summary>
     public void SetVisualizerSink(Action<AudioTrackMetadata?, AudioSpectrumTrack?, TimeSpan, bool>? sink)
     {
         visualizerSink = sink;
@@ -36,6 +52,9 @@ public partial class AudioSettingsPage : ThemePage
         PublishVisualizerState();
     }
 
+    /// <summary>
+    /// Sends the current track, spectrum, playback position, and playback state to the registered visualizer callback.
+    /// </summary>
     public void PublishVisualizerState()
     {
         visualizerSink?.Invoke(
@@ -69,6 +88,9 @@ public partial class AudioSettingsPage : ThemePage
         Theme = ThemeProfile.Default;
     }
 
+    /// <summary>
+    /// Executes the audio settings page operation.
+    /// </summary>
     public AudioSettingsPage()
     {
         InitializeComponent();
@@ -76,7 +98,9 @@ public partial class AudioSettingsPage : ThemePage
 
         audioSourceMode = new IconChoiceGroup(
             ["Файл", "YouTube"],
-            ["add-audio", "youtube"], columns: 2);
+            ["add-audio", "youtube"],
+            columns: 2,
+            compactHorizontal: true);
         visualizerStyle = new IconChoiceGroup(
             ["Столбцы", "Зеркало", "Волна", "Радиальный", "Точки", "Спектр", "Жидкость"],
             ["visualizer-bars", "visualizer-mirror", "visualizer-wave", "visualizer-radial",
@@ -105,11 +129,9 @@ public partial class AudioSettingsPage : ThemePage
 
         InlineAudioPlayer.ExternalVolumeRequested += OnInlineExternalVolumeRequested;
         InlineYouTubeAudioSource.Navigated += OnInlineYouTubeAudioNavigated;
-
         audioFormats = new MediaFormatSettingsView("Поддерживаемые форматы аудио", "formats", Theme.AudioExtensions);
         AudioFormatsInlineHost.Content = audioFormats;
         audioFormats.EditRequested += async (_, _) => await EditAudioExtensionsAsync();
-
         AudioVisualizerSettings settings = Theme.AudioVisualizer.Normalize();
         ThemeProfile storedProfile = ThemeSettingsStore.Shared.CurrentTheme;
         string? savedAudioSource = storedProfile.BackgroundKind == ThemeBackgroundKind.Audio ? storedProfile.Source : storedProfile.BackgroundSources.Audio;
@@ -162,6 +184,9 @@ public partial class AudioSettingsPage : ThemePage
         }
     }
 
+    /// <summary>
+    /// Reloads the page controls from the current persisted theme settings.
+    /// </summary>
     public void RefreshFromStore()
     {
         ThemeProfile current = ThemeSettingsStore.Shared.CurrentTheme;
@@ -226,6 +251,9 @@ public partial class AudioSettingsPage : ThemePage
         UpdateSourceDependentVisibility();
     }
 
+    /// <summary>
+    /// Activates the audio source currently stored in the theme profile.
+    /// </summary>
     public void ActivateStoredSource()
     {
         if (ThemeSettingsStore.Shared.CurrentTheme.BackgroundKind != ThemeBackgroundKind.Audio 
@@ -297,6 +325,9 @@ public partial class AudioSettingsPage : ThemePage
         UpdateSourceDependentVisibility();
     }
 
+    /// <summary>
+    /// Clears the selected audio source and removes it from the active theme profile.
+    /// </summary>
     public void ClearSelectedSource()
     {
         sourcePath = null;
@@ -471,10 +502,7 @@ public partial class AudioSettingsPage : ThemePage
                 InlineAudioVideoSource.Source = null;
                 InlineAudioVideoSource.IsVisible = false;
                 inlineYouTubeReady = false;
-                InlineYouTubeAudioSource.Source = new HtmlWebViewSource
-                {
-                    Html = BuildYouTubeAudioHtml(videoId)
-                };
+                InlineYouTubeAudioSource.Source = InlineYouTubeAudioSource.CreateHtmlSource(BuildYouTubeAudioHtml(videoId));
 
                 return;
             }
@@ -584,15 +612,30 @@ public partial class AudioSettingsPage : ThemePage
         }
     }
 
+    /// <summary>
+    /// Stops and releases audio resources owned by the embedded audio settings page.
+    /// </summary>
     public void ShutdownAudio()
     {
         inlineLoadCts?.Cancel();
         Interlocked.Increment(ref previewLoadVersion);
 
-        try { InlineAudioPlayer.Shutdown(); } catch { }
-        try { InlineAudioVideoSource.IsPlaying = false; } catch { }
-        try { InlineAudioVideoSource.Source = null; } catch { }
-        try { InlineYouTubeAudioSource.Source = null; } catch { }
+        try 
+        { 
+            InlineAudioPlayer.Shutdown(); 
+        } catch { }
+        try 
+        { 
+            InlineAudioVideoSource.IsPlaying = false; 
+        } catch { }
+        try 
+        { 
+            InlineAudioVideoSource.Source = null; 
+        } catch { }
+        try 
+        { 
+            InlineYouTubeAudioSource.Source = null; 
+        } catch { }
 
         inlineYouTubeReady = false;
         inlineExternalKind = null;
@@ -631,14 +674,18 @@ public partial class AudioSettingsPage : ThemePage
     private static string BuildYouTubeAudioHtml(string videoId)
     {
         const string template = """
-            <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-            <style>html,body,#player{margin:0;width:2px;height:2px;overflow:hidden;background:transparent}</style></head>
+            <!doctype html><html><head>
+            <meta name="viewport" content="width=device-width,initial-scale=1">
+            <meta name="referrer" content="strict-origin-when-cross-origin">
+            <style>html,body,#player{margin:0;width:2px;height:2px;overflow:hidden;background:transparent}</style>
+            </head>
             <body><div id="player"></div><script>
               var player;
               window.themeShouldPlay=false;
               function onYouTubeIframeAPIReady(){
                 player=new YT.Player('player',{width:'2',height:'2',videoId:'__VIDEO_ID__',
-                  playerVars:{autoplay:0,controls:0,loop:1,playlist:'__VIDEO_ID__',playsinline:1},
+                  playerVars:{autoplay:0,controls:0,loop:1,playlist:'__VIDEO_ID__',playsinline:1,
+                    enablejsapi:1,origin:'__CLIENT_ORIGIN__'},
                   events:{onReady:function(e){if(window.themeShouldPlay)e.target.playVideo();}}});
               }
               function themePlay(){window.themeShouldPlay=true;if(player)player.playVideo();}
@@ -646,7 +693,10 @@ public partial class AudioSettingsPage : ThemePage
               function themeVolume(value){if(player){player.setVolume(value);if(value<=0)player.mute();else player.unMute();}}
             </script><script src="https://www.youtube.com/iframe_api"></script></body></html>
             """;
-        return template.Replace("__VIDEO_ID__", videoId, StringComparison.Ordinal);
+
+        return template
+            .Replace("__VIDEO_ID__", videoId, StringComparison.Ordinal)
+            .Replace("__CLIENT_ORIGIN__", YouTubeWebView.ClientOrigin, StringComparison.Ordinal);
     }
 
     private AudioVisualizerSettings BuildSettings() => new AudioVisualizerSettings()
@@ -737,12 +787,11 @@ public partial class AudioSettingsPage : ThemePage
         StatusLabel.Text = "Список форматов обновлён.";
     }
 
-    private static bool IsYouTubeSource(string? source) =>
-        !string.IsNullOrWhiteSpace(source) &&
-        Uri.TryCreate(source, UriKind.Absolute, out Uri? uri) &&
-        uri.Scheme is "http" or "https" &&
-        (uri.Host.Contains("youtube.com", StringComparison.OrdinalIgnoreCase) ||
-         uri.Host.Contains("youtu.be", StringComparison.OrdinalIgnoreCase));
+    private static bool IsYouTubeSource(string? source) => !string.IsNullOrWhiteSpace(source) 
+        && Uri.TryCreate(source, UriKind.Absolute, out Uri? uri) 
+        && uri.Scheme is "http" or "https" 
+        && (uri.Host.Contains("youtube.com", StringComparison.OrdinalIgnoreCase) 
+            || uri.Host.Contains("youtu.be", StringComparison.OrdinalIgnoreCase));
 
     private void OnArtworkSizeChanged(object? sender, ValueChangedEventArgs e)
     {

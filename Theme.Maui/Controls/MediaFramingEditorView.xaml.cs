@@ -5,11 +5,17 @@ namespace Theme.Maui.Controls;
 /// <summary>
 /// A bounded framing editor shared by image, video, YouTube and Wallpaper Engine.
 /// </summary>
-public sealed class MediaFramingEditorView : ContentView
+public sealed partial class MediaFramingEditorView : ContentView
 {
     private readonly Grid viewport = new();
     private readonly Grid stage = new();
     private readonly ContentView mediaHost = new();
+    private readonly Grid positionPad = new();
+    private readonly Border positionHandle = new();
+    private readonly RoundRectangleGeometry stageClip = new()
+    {
+        CornerRadius = new CornerRadius(18)
+    };
     private readonly Slider zoomSlider = new() { Minimum = 100, Maximum = 400, Value = 100 };
     private readonly Slider xSlider = new() { Minimum = 0, Maximum = 100, Value = 50 };
     private readonly Slider ySlider = new() { Minimum = 0, Maximum = 100, Value = 50 };
@@ -20,14 +26,22 @@ public sealed class MediaFramingEditorView : ContentView
     private double startX;
     private double startY;
     private double startScale = 1;
+    private double padStartX;
+    private double padStartY;
     private double scale = 1;
     private double offsetX;
     private double offsetY;
     private double previewHeight = 300;
     private bool syncingControls;
 
+    /// <summary>
+    /// Occurs when transform changed changes or is raised.
+    /// </summary>
     public event Action<float, float, float, bool>? TransformChanged;
 
+    /// <summary>
+    /// Gets the preview height value.
+    /// </summary>
     public double PreviewHeight
     {
         get => previewHeight;
@@ -37,21 +51,30 @@ public sealed class MediaFramingEditorView : ContentView
             stage.HeightRequest = previewHeight;
             viewport.HeightRequest = previewHeight;
             mediaHost.HeightRequest = previewHeight;
-            HeightRequest = previewHeight + 184;
+            HeightRequest = previewHeight + 238;
+
+            UpdateStageClip();
         }
     }
 
+    /// <summary>
+    /// Executes the media framing editor view operation.
+    /// </summary>
     public MediaFramingEditorView()
     {
+        InitializeComponent();
+
         HorizontalOptions = LayoutOptions.Fill;
         VerticalOptions = LayoutOptions.Start;
         stage.HeightRequest = previewHeight;
-        stage.Clip = new RoundRectangleGeometry { CornerRadius = new CornerRadius(18) };
+        stage.Clip = stageClip;
+        stage.SizeChanged += (_, _) => UpdateStageClip();
 
         stage.SetDynamicResource(VisualElement.BackgroundColorProperty, "Theme.Colors.SurfaceElevated");
 
         viewport.HorizontalOptions = LayoutOptions.Fill;
         viewport.VerticalOptions = LayoutOptions.Fill;
+        viewport.BackgroundColor = Colors.Transparent;
 
         stage.Children.Add(viewport);
 
@@ -61,10 +84,11 @@ public sealed class MediaFramingEditorView : ContentView
             Stroke = new SolidColorBrush(Color.FromRgba(255, 255, 255, 0.78)),
             StrokeThickness = 1,
             StrokeShape = new RoundRectangle { CornerRadius = 12 },
-            BackgroundColor = Colors.Transparent,
+            Background = new SolidColorBrush(Colors.Transparent),
             InputTransparent = true
         };
 
+        global::Theme.Maui.Models.ThemeShadow.SetIsEnabled(cropGuide, false);
         stage.Children.Add(cropGuide);
 
         Grid marker = new()
@@ -92,17 +116,19 @@ public sealed class MediaFramingEditorView : ContentView
             HorizontalOptions = LayoutOptions.Center, 
             VerticalOptions = LayoutOptions.Center
         });
-        marker.Children.Add(new Border
+        Border markerCenter = new()
         {
-            WidthRequest = 13, 
-            HeightRequest = 13, 
+            WidthRequest = 13,
+            HeightRequest = 13,
             Stroke = Colors.White,
-            StrokeThickness = 1.5, 
-            BackgroundColor = Colors.Transparent,
+            StrokeThickness = 1.5,
+            Background = new SolidColorBrush(Colors.Transparent),
             StrokeShape = new Ellipse(),
-            HorizontalOptions = LayoutOptions.Center, 
+            HorizontalOptions = LayoutOptions.Center,
             VerticalOptions = LayoutOptions.Center
-        });
+        };
+        global::Theme.Maui.Models.ThemeShadow.SetIsEnabled(markerCenter, false);
+        marker.Children.Add(markerCenter);
         stage.Children.Add(marker);
 
         Label stageTitle = new()
@@ -150,6 +176,12 @@ public sealed class MediaFramingEditorView : ContentView
                 new RowDefinition(GridLength.Auto),
                 new RowDefinition(GridLength.Auto)
             },
+            ColumnDefinitions =
+            {
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(new GridLength(132))
+            },
+            ColumnSpacing = 10,
             RowSpacing = 3,
             Padding = new Thickness(10, 7)
         };
@@ -163,9 +195,84 @@ public sealed class MediaFramingEditorView : ContentView
 
         controlsTitle.SetDynamicResource(Label.TextColorProperty, "Theme.Colors.Muted");
         controls.Add(controlsTitle, 0, 0);
+        Grid.SetColumnSpan(controlsTitle, 2);
         controls.Add(CreateSliderRow("Масштаб", zoomSlider, zoomValue), 0, 1);
         controls.Add(CreateSliderRow("По X", xSlider, xValue), 0, 2);
         controls.Add(CreateSliderRow("По Y", ySlider, yValue), 0, 3);
+
+        Label positionTitle = new()
+        {
+            Text = "ПОЗИЦИЯ XY",
+            FontSize = 8,
+            CharacterSpacing = 0.8,
+            HorizontalOptions = LayoutOptions.Center
+        };
+
+        positionTitle.SetDynamicResource(Label.TextColorProperty, "Theme.Colors.Muted");
+
+        positionPad.HeightRequest = 104;
+        positionPad.HorizontalOptions = LayoutOptions.Fill;
+        positionPad.VerticalOptions = LayoutOptions.Center;
+        positionPad.BackgroundColor = Colors.Transparent;
+
+        Border positionPadFrame = new()
+        {
+            Padding = 6,
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = 9 },
+            BackgroundColor = Colors.Transparent,
+            InputTransparent = true
+        };
+        positionPadFrame.SetDynamicResource(Border.BackgroundProperty, "Theme.Brushes.Surface");
+        positionPadFrame.SetDynamicResource(Border.StrokeProperty, "Theme.Colors.Border");
+        positionPad.Children.Add(positionPadFrame);
+        positionPad.Children.Add(new BoxView
+        {
+            HeightRequest = 1,
+            Color = Color.FromRgba(255, 255, 255, 0.32),
+            HorizontalOptions = LayoutOptions.Fill,
+            VerticalOptions = LayoutOptions.Center,
+            InputTransparent = true
+        });
+        positionPad.Children.Add(new BoxView
+        {
+            WidthRequest = 1,
+            Color = Color.FromRgba(255, 255, 255, 0.32),
+            HorizontalOptions = LayoutOptions.Center,
+            VerticalOptions = LayoutOptions.Fill,
+            InputTransparent = true
+        });
+
+        positionHandle.WidthRequest = 18;
+        positionHandle.HeightRequest = 18;
+        positionHandle.Padding = 0;
+        positionHandle.StrokeThickness = 1.5;
+        positionHandle.StrokeShape = new Ellipse();
+        positionHandle.HorizontalOptions = LayoutOptions.Center;
+        positionHandle.VerticalOptions = LayoutOptions.Center;
+        positionHandle.InputTransparent = true;
+
+        positionHandle.SetDynamicResource(VisualElement.BackgroundColorProperty, "Theme.Colors.Accent");
+        positionHandle.SetDynamicResource(Border.StrokeProperty, "Theme.Colors.Text");
+        positionPad.Children.Add(positionHandle);
+
+        PanGestureRecognizer positionPadPan = new();
+        positionPadPan.PanUpdated += OnPositionPadPanUpdated;
+
+        positionPad.GestureRecognizers.Add(positionPadPan);
+
+        positionPad.SizeChanged += (_, _) => SyncPositionPad();
+
+        VerticalStackLayout positionPanel = new()
+        {
+            Spacing = 3,
+            VerticalOptions = LayoutOptions.Center
+        };
+
+        positionPanel.Children.Add(positionTitle);
+        positionPanel.Children.Add(positionPad);
+        controls.Add(positionPanel, 1, 1);
+        Grid.SetRowSpan(positionPanel, 3);
 
         Button reset = new()
         {
@@ -179,12 +286,12 @@ public sealed class MediaFramingEditorView : ContentView
 
         reset.SetDynamicResource(Button.TextColorProperty, "Theme.Colors.Text");
         reset.SetDynamicResource(Button.BackgroundColorProperty, "Theme.Colors.SurfaceElevated");
+
         reset.Clicked += (_, _) =>
         {
             SetTransform(1, 0, 0);
             Raise(true);
         };
-
         Content = new VerticalStackLayout
         {
             Spacing = 0,
@@ -208,6 +315,16 @@ public sealed class MediaFramingEditorView : ContentView
         SyncControls();
 
         PreviewHeight = previewHeight;
+    }
+
+    private void UpdateStageClip()
+    {
+        double width = stage.Width;
+        double height = stage.Height;
+
+        if (width <= 0 || height <= 0) return;
+
+        stageClip.Rect = new Rect(0, 0, width, height);
     }
 
     private static View CreateSliderRow(string title, Slider slider, Label value)
@@ -242,26 +359,31 @@ public sealed class MediaFramingEditorView : ContentView
         return row;
     }
 
+    /// <summary>
+    /// Sets the view displayed inside the framing editor.
+    /// </summary>
     public void SetPreview(View value)
     {
         ArgumentNullException.ThrowIfNull(value);
 
-        mediaHost.Content = null;
-        mediaHost.Content = value;
+        if (!ReferenceEquals(mediaHost.Content, value)) mediaHost.Content = value;
+
         mediaHost.HorizontalOptions = LayoutOptions.Fill;
         mediaHost.VerticalOptions = LayoutOptions.Fill;
         mediaHost.HeightRequest = previewHeight;
-
-        viewport.Children.Clear();
-
+        mediaHost.InputTransparent = true;
         preview = mediaHost;
 
-        viewport.Children.Add(mediaHost);
+        if (!viewport.Children.Contains(mediaHost)) viewport.Children.Add(mediaHost);
+
         Grid.SetRow(mediaHost, 0);
         Grid.SetColumn(mediaHost, 0);
         ApplyTransform();
     }
 
+    /// <summary>
+    /// Applies a scale and normalized position to the media framing editor.
+    /// </summary>
     public void SetTransform(float newScale, float newX, float newY)
     {
         scale = Math.Clamp(float.IsFinite(newScale) ? newScale : 1f, 1d, 4d);
@@ -272,6 +394,9 @@ public sealed class MediaFramingEditorView : ContentView
         SyncControls();
     }
 
+    /// <summary>
+    /// Moves the media framing viewport to the specified normalized position.
+    /// </summary>
     public void SetPosition(double xPercent, double yPercent)
     {
         offsetX = Math.Clamp(xPercent / 50d - 1d, -1d, 1d);
@@ -282,6 +407,9 @@ public sealed class MediaFramingEditorView : ContentView
         Raise(true);
     }
 
+    /// <summary>
+    /// Updates the media framing scale and optionally commits the change.
+    /// </summary>
     public void SetScale(double value, bool commit = true)
     {
         scale = Math.Clamp(double.IsFinite(value) ? value : 1d, 1d, 4d);
@@ -317,6 +445,7 @@ public sealed class MediaFramingEditorView : ContentView
             ySlider.Value = Math.Clamp((offsetY + 1d) * 50d, 0d, 100d);
 
             SyncValueLabels();
+            SyncPositionPad();
         }
         finally 
         { 
@@ -329,6 +458,43 @@ public sealed class MediaFramingEditorView : ContentView
         zoomValue.Text = $"{scale * 100:0}%";
         xValue.Text = $"{(offsetX + 1) * 50:0}%";
         yValue.Text = $"{(offsetY + 1) * 50:0}%";
+    }
+
+    private void SyncPositionPad()
+    {
+        double travelX = Math.Max(0, positionPad.Width / 2d - positionHandle.WidthRequest / 2d - 6d);
+        double travelY = Math.Max(0, positionPad.Height / 2d - positionHandle.HeightRequest / 2d - 6d);
+
+        positionHandle.TranslationX = offsetX * travelX;
+        positionHandle.TranslationY = offsetY * travelY;
+    }
+
+    private void OnPositionPadPanUpdated(object? sender, PanUpdatedEventArgs e)
+    {
+        if (e.StatusType == GestureStatus.Started)
+        {
+            padStartX = offsetX;
+            padStartY = offsetY;
+
+            return;
+        }
+
+        if (e.StatusType == GestureStatus.Running)
+        {
+            double travelX = Math.Max(1, positionPad.Width / 2d - positionHandle.WidthRequest / 2d - 6d);
+            double travelY = Math.Max(1, positionPad.Height / 2d - positionHandle.HeightRequest / 2d - 6d);
+
+            offsetX = Math.Clamp(padStartX + e.TotalX / travelX, -1d, 1d);
+            offsetY = Math.Clamp(padStartY + e.TotalY / travelY, -1d, 1d);
+
+            ApplyTransform();
+            SyncControls();
+            Raise(false);
+        }
+        else if (e.StatusType == GestureStatus.Completed)
+        {
+            Raise(true);
+        }
     }
 
     private void OnPanUpdated(object? sender, PanUpdatedEventArgs e)
@@ -370,6 +536,8 @@ public sealed class MediaFramingEditorView : ContentView
         preview.Scale = scale;
         preview.TranslationX = offsetX * Math.Max(1, viewport.Width);
         preview.TranslationY = offsetY * Math.Max(1, viewport.Height);
+
+        SyncPositionPad();
     }
 
     private void Raise(bool final) => TransformChanged?.Invoke((float)scale, (float)offsetX, (float)offsetY, final);

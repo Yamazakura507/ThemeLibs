@@ -6,11 +6,14 @@
 
     <Style TargetType="Label">
         <Setter Property="TextColor" Value="{DynamicResource Theme.Colors.Text}" />
-        <Setter Property="FontFamily" Value="OpenSansRegular" />
+        <Setter Property="FontFamily" Value="{DynamicResource Theme.Text.FontFamily}" />
     </Style>
     <Style TargetType="Button">
-        <Setter Property="BackgroundColor" Value="{DynamicResource Theme.Colors.Accent}" />
-        <Setter Property="TextColor" Value="White" />
+        <Setter Property="BackgroundColor" Value="{DynamicResource Theme.Colors.ControlBackground}" />
+        <Setter Property="TextColor" Value="{DynamicResource Theme.Colors.ControlText}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Theme.Text.FontFamily}" />
+        <Setter Property="BorderColor" Value="{DynamicResource Theme.Colors.ControlBorder}" />
+        <Setter Property="BorderWidth" Value="{DynamicResource Theme.Metrics.ControlBorderThickness}" />
         <Setter Property="CornerRadius" Value="{DynamicResource Theme.Metrics.CornerRadius}" />
         <Setter Property="MinimumHeightRequest" Value="{DynamicResource Theme.Metrics.ControlHeight}" />
         <Setter Property="Padding" Value="14,8" />
@@ -28,38 +31,45 @@
     <Style TargetType="Picker">
         <Setter Property="TextColor" Value="{DynamicResource Theme.Colors.Text}" />
         <Setter Property="TitleColor" Value="{DynamicResource Theme.Colors.Muted}" />
-        <Setter Property="BackgroundColor" Value="{DynamicResource Theme.Colors.Surface}" />
+        <Setter Property="Background" Value="{DynamicResource Theme.Brushes.Input}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Theme.Text.FontFamily}" />
         <Setter Property="MinimumHeightRequest" Value="{DynamicResource Theme.Metrics.ControlHeight}" />
     </Style>
     <Style TargetType="Entry">
         <Setter Property="TextColor" Value="{DynamicResource Theme.Colors.Text}" />
         <Setter Property="PlaceholderColor" Value="{DynamicResource Theme.Colors.Muted}" />
-        <Setter Property="BackgroundColor" Value="{DynamicResource Theme.Colors.Surface}" />
+        <Setter Property="Background" Value="{DynamicResource Theme.Brushes.Input}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Theme.Text.FontFamily}" />
         <Setter Property="HeightRequest" Value="{DynamicResource Theme.Metrics.ControlHeight}" />
     </Style>
     <Style TargetType="Editor">
         <Setter Property="TextColor" Value="{DynamicResource Theme.Colors.Text}" />
-        <Setter Property="BackgroundColor" Value="{DynamicResource Theme.Colors.Surface}" />
+        <Setter Property="Background" Value="{DynamicResource Theme.Brushes.Input}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Theme.Text.FontFamily}" />
     </Style>
     <Style TargetType="SearchBar">
         <Setter Property="TextColor" Value="{DynamicResource Theme.Colors.Text}" />
         <Setter Property="PlaceholderColor" Value="{DynamicResource Theme.Colors.Muted}" />
-        <Setter Property="BackgroundColor" Value="{DynamicResource Theme.Colors.Surface}" />
+        <Setter Property="Background" Value="{DynamicResource Theme.Brushes.Input}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Theme.Text.FontFamily}" />
     </Style>
     <Style TargetType="CheckBox">
         <Setter Property="Color" Value="{DynamicResource Theme.Colors.Accent}" />
     </Style>
     <Style TargetType="RadioButton">
         <Setter Property="TextColor" Value="{DynamicResource Theme.Colors.Text}" />
-        <Setter Property="BackgroundColor" Value="{DynamicResource Theme.Colors.Surface}" />
+        <Setter Property="Background" Value="{DynamicResource Theme.Brushes.Input}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Theme.Text.FontFamily}" />
     </Style>
     <Style TargetType="DatePicker">
         <Setter Property="TextColor" Value="{DynamicResource Theme.Colors.Text}" />
-        <Setter Property="BackgroundColor" Value="{DynamicResource Theme.Colors.Surface}" />
+        <Setter Property="Background" Value="{DynamicResource Theme.Brushes.Input}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Theme.Text.FontFamily}" />
     </Style>
     <Style TargetType="TimePicker">
         <Setter Property="TextColor" Value="{DynamicResource Theme.Colors.Text}" />
-        <Setter Property="BackgroundColor" Value="{DynamicResource Theme.Colors.Surface}" />
+        <Setter Property="Background" Value="{DynamicResource Theme.Brushes.Input}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Theme.Text.FontFamily}" />
     </Style>
     <Style TargetType="ProgressBar">
         <Setter Property="ProgressColor" Value="{DynamicResource Theme.Colors.Accent}" />

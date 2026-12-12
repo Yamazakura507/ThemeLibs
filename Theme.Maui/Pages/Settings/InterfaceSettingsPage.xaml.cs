@@ -1,5 +1,3 @@
-using Theme.Controls.Maui;
-using Theme.Controls.Maui.Enums;
 using Theme.Maui.Controls;
 using Theme.Maui.Services;
 using ThemeCoreLib.Models;
@@ -7,65 +5,121 @@ using ThemeCoreLib.Models;
 namespace Theme.Maui.Pages.Settings;
 
 /// <summary>
-/// Theme-aware interface and typography settings. The layout lives in <c>InterfaceSettingsPage.xaml</c>;
-/// this class only loads the profile into the controls and saves changes back.
+/// Theme-aware interface and typography settings.
 /// </summary>
 public sealed partial class InterfaceSettingsPage : ThemePage
 {
     /// <summary>
-    /// Stays true until the first LoadValues() has finished, so that handlers fired while XAML is still being
-    /// built (and before the controls they touch exist) do nothing and never save a half-initialised profile.
+    /// Disables the detached theme shell because the parent settings page owns theme application.
     /// </summary>
-    private bool loading = true;
+    protected override bool SuppressThemeMedia => true;
 
+    /// <summary>
+    /// Prevents the detached shell from creating a second background audio player.
+    /// </summary>
+    protected override bool SuppressBackgroundAudioPlayback => true;
+
+    private bool loading = true;
+    private IDispatcherTimer? textSaveTimer;
+
+    /// <summary>
+    /// Creates the interface and text settings page.
+    /// </summary>
     public InterfaceSettingsPage()
     {
         LoadSavedTheme();
 
         InitializeComponent();
 
+        ConfigureNavigationIcons();
         SelectTab(effects: true);
         LoadValues();
     }
 
+    /// <summary>
+    /// Reloads the page controls from the current persisted theme settings.
+    /// </summary>
     public void RefreshFromStore()
     {
         LoadSavedTheme();
         LoadValues();
     }
 
-    private ThemeCheckBox[] CheckBoxes => [BoldCheck, ItalicCheck, UnderlineCheck, StrikeCheck, ShakeCheck];
+    private void ConfigureNavigationIcons()
+    {
+        EffectsTabContent.Children.Insert(0, new SettingsIconView("effects"));
+        TextTabContent.Children.Insert(0, new SettingsIconView("text"));
+        EffectsTabButton.GestureRecognizers.Add(new TapGestureRecognizer
+        {
+            Command = new Command(() => SelectTab(effects: true))
+        });
+        TextTabButton.GestureRecognizers.Add(new TapGestureRecognizer
+        {
+            Command = new Command(() => SelectTab(effects: false))
+        });
+    }
 
     private void SelectTab(bool effects)
     {
         EffectsTab.IsVisible = effects;
         TextTab.IsVisible = !effects;
 
-        EffectsTabButton.Opacity = effects ? 1 : 0.65;
-        EffectsTabButton.FontAttributes = effects ? FontAttributes.Bold : FontAttributes.None;
-        TextTabButton.Opacity = effects ? 0.65 : 1;
-        TextTabButton.FontAttributes = effects ? FontAttributes.None : FontAttributes.Bold;
+        SettingsVisuals.ApplySurface(EffectsTabButton, selected: effects);
+        SettingsVisuals.ApplySurface(TextTabButton, selected: !effects);
+
+        EffectsTabText.FontAttributes = effects ? FontAttributes.Bold : FontAttributes.None;
+        TextTabText.FontAttributes = effects ? FontAttributes.None : FontAttributes.Bold;
+
+        EffectsTabText.SetDynamicResource(Label.TextColorProperty, effects ? "Theme.Colors.Accent" : "Theme.Colors.Text");
+        TextTabText.SetDynamicResource(Label.TextColorProperty, effects ? "Theme.Colors.Text" : "Theme.Colors.Accent");
     }
 
-    private void OnEffectsTabClicked(object? sender, EventArgs e) => SelectTab(effects: true);
-
-    private void OnTextTabClicked(object? sender, EventArgs e) => SelectTab(effects: false);
-
-    private void OnControlVariantChanged(object? sender, EventArgs e)
+    private void OnInterfaceToggleChanged(object? sender, bool isChecked)
     {
-        if (loading) return;
-
-        ApplyVariant();
+        UpdateEffectSliderVisibility();
         Apply();
     }
 
-    private void OnInterfaceToggleChanged(object? sender, bool isChecked) => Apply();
-
     private void OnInterfaceSliderChanged(object? sender, ValueChangedEventArgs e) => Apply();
+
+    private void UpdateEffectSliderVisibility()
+    {
+        CandyStrengthCard.IsVisible = CandyCard.IsChecked;
+        GlassOpacityCard.IsVisible = GlassCard.IsChecked;
+        DepthStrengthCard.IsVisible = DepthCard.IsChecked;
+    }
 
     private void OnTextToggleChanged(object? sender, bool isChecked) => OnTextChanged();
 
-    private void OnTextSliderChanged(object? sender, ValueChangedEventArgs e) => OnTextChanged();
+    private void OnTextSliderChanged(object? sender, ValueChangedEventArgs e)
+    {
+        if (loading) return;
+
+        UpdateTextPreview();
+        ScheduleTextSave();
+    }
+
+    private void OnFontFamilyChanged(object? sender, EventArgs e) => OnTextChanged();
+
+    private void ScheduleTextSave()
+    {
+        textSaveTimer ??= Dispatcher.CreateTimer();
+
+        textSaveTimer.Stop();
+
+        textSaveTimer.Interval = TimeSpan.FromMilliseconds(180);
+        textSaveTimer.IsRepeating = false;
+        textSaveTimer.Tick -= OnTextSaveTimerTick;
+        textSaveTimer.Tick += OnTextSaveTimerTick;
+
+        textSaveTimer.Start();
+    }
+
+    private void OnTextSaveTimerTick(object? sender, EventArgs e)
+    {
+        textSaveTimer?.Stop();
+        SaveText();
+    }
 
     private void OnTextChanged()
     {
@@ -78,81 +132,78 @@ public sealed partial class InterfaceSettingsPage : ThemePage
     private void LoadValues()
     {
         loading = true;
-
         ThemeInterfaceSettings interfaceSettings = Theme.Interface.Normalize();
-
         CandyCard.IsChecked = interfaceSettings.CandyEnabled;
         GlassCard.IsChecked = interfaceSettings.GlassEnabled;
         DepthCard.IsChecked = interfaceSettings.DepthEnabled;
+
+        UpdateEffectSliderVisibility();
+
         CandyStrengthCard.Value = interfaceSettings.CandyStrength;
         GlassOpacityCard.Value = interfaceSettings.GlassOpacity;
         DepthStrengthCard.Value = interfaceSettings.DepthStrength;
         CornerRadiusCard.Value = interfaceSettings.CornerRadius;
-        ControlVariantPicker.SelectedIndex = interfaceSettings.ControlVariant;
-
-        ApplyVariant();
-
         ThemeTextSettings textSettings = Theme.Text.Normalize();
-
         TextSizeSlider.Value = textSettings.FontSize;
+        FontFamilyPicker.SelectedIndex = textSettings.FontFamily switch
+        {
+            "Serif" => 1,
+            "Monospace" => 2,
+            _ => 0
+        };
         BoldCheck.IsChecked = textSettings.IsBold;
         ItalicCheck.IsChecked = textSettings.IsItalic;
         UnderlineCheck.IsChecked = textSettings.IsUnderlined;
         StrikeCheck.IsChecked = textSettings.IsStrikethrough;
-        ShakeCheck.IsChecked = textSettings.ShakeEnabled;
-        ShakeIntensitySlider.Value = textSettings.ShakeIntensity;
 
         UpdateTextPreview();
 
         loading = false;
     }
 
-    private void ApplyVariant()
-    {
-        ThemeControlVariant variant = (ThemeControlVariant)Math.Clamp(ControlVariantPicker.SelectedIndex < 0 ? 1 : ControlVariantPicker.SelectedIndex, 0, 3);
-
-        foreach (SettingsToggleCard card in new[] { CandyCard, GlassCard, DepthCard }) card.Variant = variant;
-        foreach (SettingsSliderCard card in new[] { CandyStrengthCard, GlassOpacityCard, DepthStrengthCard, CornerRadiusCard }) card.Variant = variant;
-        foreach (ThemeCheckBox check in CheckBoxes) check.Variant = variant;
-
-        TextSizeSlider.Variant = variant;
-        ShakeIntensitySlider.Variant = variant;
-    }
-
     private void UpdateTextPreview()
     {
         if (PreviewLabel is null) return;
 
-        PreviewLabel.FontSize = TextSizeSlider.Value;
-        PreviewLabel.FontAttributes = (BoldCheck.IsChecked ? FontAttributes.Bold : FontAttributes.None) | (ItalicCheck.IsChecked ? FontAttributes.Italic : FontAttributes.None);
-        PreviewLabel.TextDecorations = (UnderlineCheck.IsChecked ? TextDecorations.Underline : TextDecorations.None) | (StrikeCheck.IsChecked ? TextDecorations.Strikethrough : TextDecorations.None);
-
-        this.AbortAnimation("TextPreviewShake");
-
-        PreviewLabel.TranslationX = 0;
-
-        if (ShakeCheck.IsChecked)
-        {
-            Animation animation = new(v => PreviewLabel.TranslationX = Math.Sin(v * Math.PI * 8) * ShakeIntensitySlider.Value * 4, 0, 1);
-
-            animation.Commit(this, "TextPreviewShake", 16, 650, Easing.Linear, repeat: () => ShakeCheck.IsChecked);
-        }
+        ThemeTextSettingsApplier.ApplyToLabel(
+            PreviewLabel,
+            new ThemeTextSettings
+            {
+                FontSize = Math.Clamp(TextSizeSlider.Value, 12d, 20d),
+                FontFamily = FontFamilyPicker.SelectedIndex switch
+                {
+                    1 => "Serif",
+                    2 => "Monospace",
+                    _ => "System"
+                },
+                IsBold = BoldCheck.IsChecked,
+                IsItalic = ItalicCheck.IsChecked,
+                IsUnderlined = UnderlineCheck.IsChecked,
+                IsStrikethrough = StrikeCheck.IsChecked
+            });
     }
 
     private void SaveText()
     {
         if (loading) return;
 
+        textSaveTimer?.Stop();
+
         ThemeProfile current = ThemeSettingsStore.Shared.CurrentTheme;
+        string fontFamily = FontFamilyPicker.SelectedIndex switch
+        {
+            1 => "Serif",
+            2 => "Monospace",
+            _ => "System"
+        };
         ThemeTextSettings settings = current.Text with
         {
-            FontSize = TextSizeSlider.Value,
+            FontSize = Math.Clamp(TextSizeSlider.Value, 12d, 20d),
+            FontFamily = fontFamily,
             IsBold = BoldCheck.IsChecked,
             IsItalic = ItalicCheck.IsChecked,
             IsUnderlined = UnderlineCheck.IsChecked,
-            IsStrikethrough = StrikeCheck.IsChecked,
-            ShakeEnabled = ShakeCheck.IsChecked,
-            ShakeIntensity = (float)ShakeIntensitySlider.Value
+            IsStrikethrough = StrikeCheck.IsChecked
         };
 
         ThemeSettingsStore.Shared.Save(current with { Text = settings });
@@ -171,8 +222,7 @@ public sealed partial class InterfaceSettingsPage : ThemePage
             CandyStrength = (float)CandyStrengthCard.Value,
             GlassOpacity = (float)GlassOpacityCard.Value,
             DepthStrength = (float)DepthStrengthCard.Value,
-            CornerRadius = (float)CornerRadiusCard.Value,
-            ControlVariant = Math.Clamp(ControlVariantPicker.SelectedIndex, 0, 3)
+            CornerRadius = (float)CornerRadiusCard.Value
         };
 
         ThemeSettingsStore.Shared.Save(current with { Interface = settings });

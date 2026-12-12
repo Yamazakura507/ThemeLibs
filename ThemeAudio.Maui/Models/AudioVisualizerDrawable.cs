@@ -4,16 +4,31 @@ using ThemeCoreLib.Models;
 
 namespace ThemeAudio.Maui.Models;
 
+/// <summary>
+/// Renders audio-reactive visualizer shapes using the current playback spectrum and settings.
+/// </summary>
 internal sealed class AudioVisualizerDrawable : IDrawable
 {
     private double elapsed;
     private readonly float[] smoothed = new float[64];
 
+    /// <summary>
+    /// Gets or sets the settings that control the audio visualization style and behavior.
+    /// </summary>
     public AudioVisualizerSettings Settings { get; set; } = new();
+    /// <summary>
+    /// Gets or sets the audio spectrum samples used by the next draw pass.
+    /// </summary>
     public float[]? Spectrum { get; set; }
 
+    /// <summary>
+    /// Advances time-dependent visualizer animation state by the supplied elapsed time.
+    /// </summary>
     public void Advance(float seconds) => elapsed += Math.Clamp(seconds, 0f, 0.1f);
 
+    /// <summary>
+    /// Renders the configured audio visualization into the supplied rectangle.
+    /// </summary>
     public void Draw(ICanvas canvas, RectF rect)
     {
         if (rect.Width <= 0 || rect.Height <= 0 || !Settings.IsEnabled) return;
@@ -158,7 +173,6 @@ internal sealed class AudioVisualizerDrawable : IDrawable
                 rect.Left + i * width, rect.Bottom - height,
                 width + 1, 
                 height + 5, width / 2);
-
             canvas.FillCircle(rect.Left + (i + 0.5f) * width, rect.Bottom - height, width * 0.5f);
         }
     }

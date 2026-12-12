@@ -11,46 +11,75 @@ namespace Theme.Maui.Pages;
 /// Base page with the shared themed backdrop, header, media layer and styled content host.
 /// </summary>
 [ContentProperty(nameof(Body))]
-public class ThemePage : ContentPage
+public partial class ThemePage : ContentPage
 {
     private readonly ThemePageShell themedShell;
+    private bool isPageAppearing;
 
+    /// <summary>
+    /// Indicates whether this page should skip initialization of its background media layer.
+    /// </summary>
+    protected virtual bool SuppressThemeMedia => false;
+
+    /// <summary>
+    /// Indicates whether the background audio player should remain disabled.
+    /// </summary>
     protected virtual bool SuppressBackgroundAudioPlayback => false;
 
+    /// <summary>
+    /// Identifies the bindable property associated with Theme.
+    /// </summary>
     public static readonly BindableProperty ThemeProperty = BindableProperty.Create(
         nameof(Theme), typeof(ThemeProfile), typeof(ThemePage), ThemeProfile.Default,
         propertyChanged: OnThemeChanged);
 
+    /// <summary>
+    /// Identifies the bindable property associated with ShowHeader.
+    /// </summary>
     public static readonly BindableProperty ShowHeaderProperty = BindableProperty.Create(
         nameof(ShowHeader), typeof(bool), typeof(ThemePage), true,
         propertyChanged: OnShowHeaderChanged);
 
+    /// <summary>
+    /// Gets the show header value.
+    /// </summary>
     public bool ShowHeader
     {
         get => (bool)GetValue(ShowHeaderProperty);
         set => SetValue(ShowHeaderProperty, value);
     }
 
+    /// <summary>
+    /// Gets the theme value.
+    /// </summary>
     public ThemeProfile Theme
     {
         get => (ThemeProfile)GetValue(ThemeProperty);
         set => SetValue(ThemeProperty, value);
     }
 
+    /// <summary>
+    /// Gets the body value.
+    /// </summary>
     public View? Body
     {
         get => themedShell.Body;
         set => themedShell.Body = value;
     }
 
+    /// <summary>
+    /// Executes the theme page operation.
+    /// </summary>
     public ThemePage()
     {
+        InitializeComponent();
+
         themedShell = new ThemePageShell
         {
             SuppressBackgroundAudioPlayback = SuppressBackgroundAudioPlayback
         };
 
-        Theme = ThemeSettingsStore.Shared.CurrentTheme;
+        Theme = SuppressThemeMedia ? ThemeProfile.Default : ThemeSettingsStore.Shared.CurrentTheme;
 
         ThemeSettingsStore.Shared.SubscribeWeak(this, static (page, profile) => page.OnSharedThemeChanged(null, profile));
         Shell.SetNavBarIsVisible(this, false);
@@ -59,26 +88,44 @@ public class ThemePage : ContentPage
         PropertyChanged += OnPagePropertyChanged;
 
         themedShell.SetPageTitle(Title);
-        _ = themedShell.ApplyThemeAsync(Theme);
     }
 
+    /// <summary>
+    /// Refreshes the page state and synchronizes it with the current application settings when the page becomes visible.
+    /// </summary>
     protected override void OnAppearing()
     {
         base.OnAppearing();
 
+        isPageAppearing = true;
         ThemeProfile saved = ThemeSettingsStore.Shared.CurrentTheme;
+        bool profileChanged = Theme != saved;
 
-        if (Theme != saved) Theme = saved;
+        if (profileChanged) Theme = saved;
+        else if (!SuppressThemeMedia) _ = themedShell.ApplyThemeAsync(Theme);
 
         themedShell.SetHeaderVisible(ShowHeader);
-        themedShell.ResumeAudioIfRequested();
+
+        ThemeTextSettingsApplier.ApplyToTree(this, saved.Text);
+
+        if (!SuppressThemeMedia) themedShell.ResumeAudioIfRequested();
+    }
+
+    /// <summary>
+    /// Stops applying background resources to a page after it leaves the visible navigation stack.
+    /// </summary>
+    protected override void OnDisappearing()
+    {
+        isPageAppearing = false;
+
+        base.OnDisappearing();
     }
 
     private static void OnThemeChanged(BindableObject bindable, object oldValue, object newValue)
     {
         ThemePage page = (ThemePage)bindable;
 
-        if (newValue is ThemeProfile profile) _ = page.themedShell.ApplyThemeAsync(profile);
+        if (!page.SuppressThemeMedia && page.isPageAppearing && newValue is ThemeProfile profile) _ = page.themedShell.ApplyThemeAsync(profile);
     }
 
     private static void OnShowHeaderChanged(BindableObject bindable, object oldValue, object newValue)
@@ -90,10 +137,13 @@ public class ThemePage : ContentPage
 
     private void OnSharedThemeChanged(object? sender, ThemeProfile profile)
     {
-        MainThread.BeginInvokeOnMainThread(() =>
+        void ApplyProfile()
         {
             if (Theme != profile) Theme = profile;
-        });
+        }
+
+        if (MainThread.IsMainThread) ApplyProfile();
+        else MainThread.BeginInvokeOnMainThread(ApplyProfile);
     }
 
     private void OnPagePropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -101,11 +151,20 @@ public class ThemePage : ContentPage
         if (e.PropertyName == TitleProperty.PropertyName) themedShell.SetPageTitle(Title);
     }
 
+    /// <summary>
+    /// Publishes the current track, spectrum, playback position, and playback state to the audio player.
+    /// </summary>
     public void SetAudioVisualization(AudioTrackMetadata? track, AudioSpectrumTrack? spectrum, TimeSpan position, bool isPlaying) =>
         themedShell.SetAudioVisualization(track, spectrum, position, isPlaying);
 
+    /// <summary>
+    /// Applies the supplied theme profile to the page background and media layer.
+    /// </summary>
     public Task ApplyThemeAsync(CancellationToken cancellationToken = default) => themedShell.ApplyThemeAsync(Theme, cancellationToken);
 
+    /// <summary>
+    /// Persists the supplied theme profile and updates the page with the normalized stored profile.
+    /// </summary>
     protected void SaveTheme(ThemeProfile profile)
     {
         ThemeSettingsStore.Shared.Save(profile);
@@ -113,10 +172,16 @@ public class ThemePage : ContentPage
         Theme = ThemeSettingsStore.Shared.CurrentTheme;
     }
 
+    /// <summary>
+    /// Navigates back to the previous Shell route when a Shell is available.
+    /// </summary>
     protected async Task GoBackAsync()
     {
         if (Shell.Current is not null) await Shell.Current.GoToAsync("..");
     }
 
+    /// <summary>
+    /// Loads the current persisted theme profile into this page.
+    /// </summary>
     protected void LoadSavedTheme() => Theme = ThemeSettingsStore.Shared.CurrentTheme;
 }

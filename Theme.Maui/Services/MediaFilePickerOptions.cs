@@ -71,6 +71,9 @@ public static class MediaFilePickerOptions
             [".aif"] = "public.aiff-audio"
         };
 
+    /// <summary>
+    /// Creates file-picker options with the supported file extensions and the supplied dialog title.
+    /// </summary>
     public static PickOptions Create(string title, IEnumerable<string> extensions)
     {
         ArgumentNullException.ThrowIfNull(extensions);

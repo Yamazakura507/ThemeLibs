@@ -1,13 +1,20 @@
 using Microsoft.Maui.Handlers;
 using Microsoft.UI.Xaml.Controls;
+using System.Diagnostics;
 using Windows.Media.Core;
 using Windows.Media.Playback;
 using Stretch = Microsoft.UI.Xaml.Media.Stretch;
 
 namespace Theme.Maui.Controls;
 
+/// <summary>
+/// Provides theme video view handler functionality.
+/// </summary>
 public partial class ThemeVideoViewHandler : ViewHandler<ThemeVideoView, MediaPlayerElement>
 {
+    /// <summary>
+    /// Identifies the mapper value.
+    /// </summary>
     public static readonly IPropertyMapper<ThemeVideoView, ThemeVideoViewHandler> Mapper =
         new PropertyMapper<ThemeVideoView, ThemeVideoViewHandler>(ViewHandler.ViewMapper)
         {
@@ -20,11 +27,20 @@ public partial class ThemeVideoViewHandler : ViewHandler<ThemeVideoView, MediaPl
         };
 
     private bool isSeeking;
+    private bool isDisconnected;
 
+    /// <summary>
+    /// Executes the theme video view handler operation.
+    /// </summary>
     public ThemeVideoViewHandler() : base(Mapper) { }
 
+    /// <summary>
+    /// Creates the native Windows media player element used to render the video view.
+    /// </summary>
     protected override MediaPlayerElement CreatePlatformView()
     {
+        isDisconnected = false;
+
         MediaPlayer player = new() 
         { 
             AutoPlay = false, 
@@ -47,33 +63,95 @@ public partial class ThemeVideoViewHandler : ViewHandler<ThemeVideoView, MediaPl
         return element;
     }
 
+    /// <summary>
+    /// Stops native media playback and releases the Windows media player resources.
+    /// </summary>
     protected override void DisconnectHandler(MediaPlayerElement platformView)
     {
-        if (platformView.MediaPlayer is { } player)
+        isDisconnected = true;
+        isSeeking = false;
+
+        MediaPlayer? player = platformView.MediaPlayer;
+        MediaSource? source = platformView.Source as MediaSource;
+
+        if (player is not null)
         {
             player.PlaybackSession.PositionChanged -= OnPositionChanged;
             player.MediaOpened -= OnMediaOpened;
 
-            player.Pause();
-            player.Dispose();
+            try
+            {
+                if (player.PlaybackSession.CanPause) player.Pause();
+            }
+            catch (Exception exception)
+            {
+                Debug.WriteLine($"Video pause during disconnect: {exception.Message}");
+            }
         }
 
-        platformView.Source = null;
+        try
+        {
+            platformView.Source = null;
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine($"Video source detach: {exception.Message}");
+        }
+
+        try
+        {
+            platformView.SetMediaPlayer(null!);
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine($"Video player detach: {exception.Message}");
+        }
+
+        try
+        {
+            source?.Dispose();
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine($"Video source dispose: {exception.Message}");
+        }
+
+        try
+        {
+            player?.Dispose();
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine($"Video player dispose: {exception.Message}");
+        }
 
         base.DisconnectHandler(platformView);
     }
 
-    private void OnMediaOpened(MediaPlayer sender, object args) => PlatformView.DispatcherQueue.TryEnqueue(SeekToTrimStart);
+    private void OnMediaOpened(MediaPlayer sender, object args)
+    {
+        if (isDisconnected)
+            return;
+
+        PlatformView.DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!isDisconnected)
+                SeekToTrimStart();
+        });
+    }
 
     private void OnPositionChanged(MediaPlaybackSession sender, object args)
     {
-        if (VirtualView is not { } view) return;
+        if (isDisconnected || VirtualView is null) return;
 
         double currentSeconds = sender.Position.TotalSeconds;
 
         PlatformView.DispatcherQueue.TryEnqueue(() =>
         {
-            if (VirtualView is { } currentView) currentView.PositionSeconds = (float)currentSeconds;
+            if (isDisconnected || VirtualView is not { } currentView) return;
+
+            currentView.PositionSeconds = (float)currentSeconds;
+
             if (isSeeking 
                 || VirtualView is not { } activeView 
                 || activeView.EndTimeSeconds <= 0 
@@ -85,7 +163,7 @@ public partial class ThemeVideoViewHandler : ViewHandler<ThemeVideoView, MediaPl
 
     private void SeekToTrimStart()
     {
-        if (VirtualView is not { } view || PlatformView.MediaPlayer is not { } player) return;
+        if (isDisconnected || VirtualView is not { } view || PlatformView.MediaPlayer is not { } player) return;
 
         MediaPlaybackSession session = player.PlaybackSession;
 
@@ -93,7 +171,6 @@ public partial class ThemeVideoViewHandler : ViewHandler<ThemeVideoView, MediaPl
 
         double duration = session.NaturalDuration.TotalSeconds;
         double start = Math.Clamp(view.StartTimeSeconds, 0d, Math.Max(0d, duration - 0.05d));
-
         isSeeking = true;
 
         try
@@ -113,21 +190,28 @@ public partial class ThemeVideoViewHandler : ViewHandler<ThemeVideoView, MediaPl
 
     private static void MapSource(ThemeVideoViewHandler handler, ThemeVideoView view)
     {
-        MediaPlayer? player = handler.PlatformView.MediaPlayer;
+        MediaPlayerElement element = handler.PlatformView;
+        MediaPlayer? player = element.MediaPlayer;
+        MediaSource? previousSource = element.Source as MediaSource;
 
-        player?.Pause();
-
-        if (string.IsNullOrWhiteSpace(view.Source))
+        try
         {
-            handler.PlatformView.Source = null;
-
-            return;
+            if (player?.PlaybackSession.CanPause == true) player.Pause();
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine($"Video pause before source change: {exception.Message}");
         }
 
+        element.Source = null;
+        previousSource?.Dispose();
+
+        if (string.IsNullOrWhiteSpace(view.Source)) return;
+
         Uri uri = Uri.TryCreate(view.Source, UriKind.Absolute, out Uri? parsed) && (parsed.Scheme is "http" or "https" or "file")
-            ? parsed 
+            ? parsed
             : new Uri(Path.GetFullPath(view.Source));
-        handler.PlatformView.Source = MediaSource.CreateFromUri(uri);
+        element.Source = MediaSource.CreateFromUri(uri);
     }
 
     private static void MapMuted(ThemeVideoViewHandler handler, ThemeVideoView view)
@@ -152,8 +236,7 @@ public partial class ThemeVideoViewHandler : ViewHandler<ThemeVideoView, MediaPl
 
         double position = player.PlaybackSession.Position.TotalSeconds;
 
-        if (position + 0.08 < view.StartTimeSeconds ||
-            (view.EndTimeSeconds > 0 && position >= view.EndTimeSeconds)) handler.SeekToTrimStart();
+        if (position + 0.08 < view.StartTimeSeconds || (view.EndTimeSeconds > 0 && position >= view.EndTimeSeconds)) handler.SeekToTrimStart();
         else player.Play();
     }
 

@@ -36,6 +36,12 @@
                         Background="{DynamicResource Theme.Brushes.SurfaceElevated}"
                         TextColor="{DynamicResource Theme.Colors.Text}" FontSize="12"
                         CornerRadius="12" HeightRequest="36" />
+                <BoxView x:Name="CandyStripe" Grid.Row="0" Grid.RowSpan="4"
+                         WidthRequest="34" HeightRequest="2"
+                         HorizontalOptions="Center" VerticalOptions="Start"
+                         Margin="0,1,0,0" Color="White" Opacity="0.38"
+                         InputTransparent="True" ZIndex="20"
+                         IsVisible="{DynamicResource Theme.Interface.CandyEnabled}" />
             </Grid>
         </Border>
         <ContentView x:Name="SectionHost" Grid.Column="1" />

@@ -14,6 +14,9 @@
             <Label x:Name="TitleLabel" FontSize="11" />
             <Label x:Name="HintLabel" Grid.Column="1" FontSize="9" TextColor="{DynamicResource Theme.Colors.Muted}" />
         </Grid>
-        <tc:ThemeSlider x:Name="ValueSlider" ValueChanged="OnSliderValueChanged" />
+        <tc:ThemeSlider
+            x:Name="ValueSlider"
+            AccentColor="{DynamicResource Theme.Colors.Accent}"
+            ValueChanged="OnSliderValueChanged" />
     </VerticalStackLayout>
 </Border>

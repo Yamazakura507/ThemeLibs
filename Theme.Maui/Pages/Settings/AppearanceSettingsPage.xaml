@@ -6,5 +6,43 @@
     x:Class="Theme.Maui.Pages.Settings.AppearanceSettingsPage"
     Title="Внешний вид"
     ShowHeader="False">
-    <Grid x:Name="PageRoot" />
+    <Grid x:Name="PageRoot"
+          Padding="2,4"
+          RowDefinitions="Auto,Auto,Auto,*,Auto"
+          RowSpacing="10">
+        <VerticalStackLayout Grid.Row="0" Spacing="3">
+            <Label Text="Внешний вид"
+                   FontSize="24"
+                   FontAttributes="Bold" />
+            <Label Text="Выберите фон. Изменения вступают в силу сразу и сохраняются автоматически."
+                   FontSize="11" />
+        </VerticalStackLayout>
+
+        <FlexLayout x:Name="tabStrip"
+                    Grid.Row="1"
+                    Direction="Row"
+                    Wrap="Wrap"
+                    JustifyContent="Start"
+                    AlignItems="Center"
+                    MaximumWidthRequest="1240"
+                    HorizontalOptions="Center" />
+
+        <HorizontalStackLayout x:Name="interfaceModeSelector"
+                               Grid.Row="2"
+                               Spacing="7"
+                               VerticalOptions="Center"
+                               MaximumWidthRequest="900"
+                               HorizontalOptions="Center" />
+
+        <ScrollView Grid.Row="3"
+                    VerticalScrollBarVisibility="Never"
+                    MaximumWidthRequest="1240"
+                    HorizontalOptions="Center">
+            <ContentView x:Name="tabContent" />
+        </ScrollView>
+
+        <VerticalStackLayout Grid.Row="4" Spacing="5">
+            <Label x:Name="status" FontSize="10" />
+        </VerticalStackLayout>
+    </Grid>
 </theme:ThemePage>
