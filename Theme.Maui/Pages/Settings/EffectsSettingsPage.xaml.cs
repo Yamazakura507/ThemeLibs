@@ -11,7 +11,7 @@ using ColorRgba = ColorCoreLib.Models.ColorRgba;
 namespace Theme.Maui.Pages.Settings;
 
 /// <summary>
-/// Provides effects settings page functionality.
+/// Manages background and gradient effects, their parameters, and the active effect selections.
 /// </summary>
 public partial class EffectsSettingsPage : ThemePage
 {
@@ -44,19 +44,11 @@ public partial class EffectsSettingsPage : ThemePage
 
     private ThemeEffectKind selectedBackgroundKind = ThemeEffectKind.Particles;
     private ThemeEffectKind selectedGradientKind = ThemeEffectKind.GradientFlow;
-    private readonly Dictionary<(ThemeEffectTarget Target, ThemeEffectKind Kind), (Border Card, Grid Tile, VerticalStackLayout Stack, string Icon)> effectCardViews = [];
-    private ContentView? overlayControlHost;
-    private ContentView? backgroundGridHost;
-    private ContentView? backgroundTabsHost;
-    private ContentView? backgroundSettingsHost;
-    private VerticalStackLayout? gradientSection;
-    private ContentView? gradientGridHost;
-    private ContentView? gradientTabsHost;
-    private ContentView? gradientSettingsHost;
+    private readonly Dictionary<(ThemeEffectTarget Target, ThemeEffectKind Kind), EffectOptionCard> effectCardViews = [];
     private bool gradientSectionBuilt;
 
     /// <summary>
-    /// Executes the effects settings page operation.
+    /// Initializes effect selections from the saved profile and builds the corresponding settings controls.
     /// </summary>
     public EffectsSettingsPage()
     {
@@ -105,7 +97,7 @@ public partial class EffectsSettingsPage : ThemePage
 
         bool shouldBuildGradientSection = Theme.BackgroundKind == ThemeBackgroundKind.Gradient;
 
-        if (gradientSectionBuilt != shouldBuildGradientSection || backgroundGridHost is null)
+        if (gradientSectionBuilt != shouldBuildGradientSection || BackgroundGridHost.Content is null)
         {
             BuildPage();
 
@@ -118,88 +110,25 @@ public partial class EffectsSettingsPage : ThemePage
     private void BuildPage()
     {
         gradientSectionBuilt = Theme.BackgroundKind == ThemeBackgroundKind.Gradient;
+        GradientSection.IsVisible = gradientSectionBuilt;
 
-        VerticalStackLayout content = new()
+        OverlayControlHost.Content = BuildOverlayControl();
+        BackgroundGridHost.Content = BuildEffectGrid(ThemeEffectTarget.Background, BackgroundKinds);
+        BackgroundTabsHost.Content = BuildEffectTabs(ThemeEffectTarget.Background, BackgroundKinds, selectedBackgroundKind);
+        BackgroundSettingsHost.Content = BuildSettingsPanel(ThemeEffectTarget.Background, selectedBackgroundKind);
+
+        if (!gradientSectionBuilt)
         {
-            Spacing = 10,
-            Padding = new Thickness(2, 3, 2, 10),
-            MaximumWidthRequest = 900,
-            HorizontalOptions = LayoutOptions.Center
-        };
+            GradientGridHost.Content = null;
+            GradientTabsHost.Content = null;
+            GradientSettingsHost.Content = null;
 
-        content.Children.Add(Heading("Эффекты фона", "Выберите несколько слоёв. Нажмите на карточку повторно, чтобы отключить эффект."));
-        content.Children.Add(SectionTitle("ЗАТЕМНЕНИЕ СОДЕРЖИМОГО"));
-
-        overlayControlHost = new ContentView { Content = BuildOverlayControl() };
-
-        content.Children.Add(overlayControlHost);
-        content.Children.Add(SectionTitle("СЛОИ ФОНА"));
-
-        backgroundGridHost = new ContentView
-        {
-            Content = BuildEffectGrid(ThemeEffectTarget.Background, BackgroundKinds)
-        };
-
-        content.Children.Add(backgroundGridHost);
-        content.Children.Add(SectionTitle("НАСТРОЙКИ ЭФФЕКТА"));
-
-        backgroundTabsHost = new ContentView
-        {
-            Content = BuildEffectTabs(ThemeEffectTarget.Background, BackgroundKinds, selectedBackgroundKind)
-        };
-
-        content.Children.Add(backgroundTabsHost);
-
-        backgroundSettingsHost = new ContentView
-        {
-            Content = BuildSettingsPanel(ThemeEffectTarget.Background, selectedBackgroundKind)
-        };
-
-        content.Children.Add(backgroundSettingsHost);
-
-        gradientSection = null;
-        gradientGridHost = null;
-        gradientTabsHost = null;
-        gradientSettingsHost = null;
-
-        if (gradientSectionBuilt)
-        {
-            gradientSection = new VerticalStackLayout { Spacing = 10 };
-
-            gradientSection.Children.Add(SectionTitle("ЭФФЕКТ ГРАДИЕНТА"));
-            gradientSection.Children.Add(Muted("Для градиента можно выбрать только один динамический эффект. Выбор другого автоматически заменит текущий."));
-
-            gradientGridHost = new ContentView
-            {
-                Content = BuildEffectGrid(ThemeEffectTarget.Gradient, GradientKinds)
-            };
-
-            gradientSection.Children.Add(gradientGridHost);
-
-            gradientTabsHost = new ContentView
-            {
-                Content = BuildEffectTabs(ThemeEffectTarget.Gradient, GradientKinds, selectedGradientKind)
-            };
-
-            gradientSection.Children.Add(gradientTabsHost);
-
-            gradientSettingsHost = new ContentView
-            {
-                Content = BuildSettingsPanel(ThemeEffectTarget.Gradient, selectedGradientKind)
-            };
-
-            gradientSection.Children.Add(gradientSettingsHost);
-            content.Children.Add(gradientSection);
+            return;
         }
 
-        ScrollView scroll = new()
-        {
-            Content = content,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Never
-        };
-
-        PageRoot.Padding = new Thickness(2, 3);
-        PageRoot.Content = scroll;
+        GradientGridHost.Content = BuildEffectGrid(ThemeEffectTarget.Gradient, GradientKinds);
+        GradientTabsHost.Content = BuildEffectTabs(ThemeEffectTarget.Gradient, GradientKinds, selectedGradientKind);
+        GradientSettingsHost.Content = BuildSettingsPanel(ThemeEffectTarget.Gradient, selectedGradientKind);
     }
 
     /// <summary>
@@ -207,14 +136,14 @@ public partial class EffectsSettingsPage : ThemePage
     /// </summary>
     private void RefreshEffectContent()
     {
-        if (overlayControlHost is not null) overlayControlHost.Content = BuildOverlayControl();
-        if (backgroundGridHost is not null) backgroundGridHost.Content = BuildEffectGrid(ThemeEffectTarget.Background, BackgroundKinds);
+        OverlayControlHost.Content = BuildOverlayControl();
+        BackgroundGridHost.Content = BuildEffectGrid(ThemeEffectTarget.Background, BackgroundKinds);
 
         RefreshEffectSelection(ThemeEffectTarget.Background);
 
-        if (gradientSection is null) return;
-        if (gradientGridHost is not null) gradientGridHost.Content = BuildEffectGrid(ThemeEffectTarget.Gradient, GradientKinds);
+        if (!GradientSection.IsVisible) return;
 
+        GradientGridHost.Content = BuildEffectGrid(ThemeEffectTarget.Gradient, GradientKinds);
         RefreshEffectSelection(ThemeEffectTarget.Gradient);
     }
 
@@ -225,38 +154,16 @@ public partial class EffectsSettingsPage : ThemePage
     {
         if (target == ThemeEffectTarget.Background)
         {
-            if (backgroundTabsHost is not null) backgroundTabsHost.Content = BuildEffectTabs(ThemeEffectTarget.Background, BackgroundKinds, selectedBackgroundKind);
-            if (backgroundSettingsHost is not null) backgroundSettingsHost.Content = BuildSettingsPanel(ThemeEffectTarget.Background, selectedBackgroundKind);
+            BackgroundTabsHost.Content = BuildEffectTabs(ThemeEffectTarget.Background, BackgroundKinds, selectedBackgroundKind);
+            BackgroundSettingsHost.Content = BuildSettingsPanel(ThemeEffectTarget.Background, selectedBackgroundKind);
 
             return;
         }
-        if (gradientTabsHost is not null) gradientTabsHost.Content = BuildEffectTabs(ThemeEffectTarget.Gradient, GradientKinds, selectedGradientKind);
-        if (gradientSettingsHost is not null) gradientSettingsHost.Content = BuildSettingsPanel(ThemeEffectTarget.Gradient, selectedGradientKind);
-    }
 
-    private View Heading(string title, string description)
-    {
-        VerticalStackLayout box = new() { Spacing = 4 };
-        
-        box.Children.Add(new Label { Text = title, FontSize = 24, FontAttributes = FontAttributes.Bold });
-        box.Children.Add(Muted(description));
-        
-        return box;
-    }
+        if (!GradientSection.IsVisible) return;
 
-    private static Label SectionTitle(string text)
-    {
-        Label label = new() 
-        { 
-            Text = text, 
-            FontSize = 9, 
-            CharacterSpacing = 1.5, 
-            FontAttributes = FontAttributes.Bold 
-        };
-        
-        SettingsVisuals.ApplyMuted(label);
-        
-        return label;
+        GradientTabsHost.Content = BuildEffectTabs(ThemeEffectTarget.Gradient, GradientKinds, selectedGradientKind);
+        GradientSettingsHost.Content = BuildSettingsPanel(ThemeEffectTarget.Gradient, selectedGradientKind);
     }
 
     private static Label Muted(string text)
@@ -349,77 +256,18 @@ public partial class EffectsSettingsPage : ThemePage
         bool enabled = !isNone && Theme.Effects.Any(item => item.Target == target && item.Kind == kind && item.IsEnabled);
         bool noneSelected = isNone && !Theme.Effects.Any(item => item.Target == target && item.IsEnabled);
 
-        const double tileWidth = 146;
-
-        Border card = new()
+        EffectOptionCard card = new()
         {
-            WidthRequest = tileWidth,
-            MaximumWidthRequest = tileWidth,
-            HeightRequest = enabled ? 72 : 68,
-            HorizontalOptions = LayoutOptions.Fill,
-            Padding = new Thickness(5, 6),
-            StrokeThickness = enabled || noneSelected ? 1.5 : 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 12 }
+            IconName = isNone ? "none" : IconKey(kind),
+            Title = isNone ? "Без эффектов" : EffectName(kind),
+            IsEffectEnabled = enabled,
+            IsSelected = enabled || noneSelected,
+            AutomationId = $"effect-{target}-{kind}"
         };
 
-        ApplyEffectSurface(card, enabled || noneSelected);
-
-        VerticalStackLayout stack = new()
-        {
-            Spacing = 3,
-            HorizontalOptions = LayoutOptions.Center,
-            VerticalOptions = LayoutOptions.Center
-        };
-
-        stack.Children.Add(new SettingsIconView(isNone ? "none" : IconKey(kind), enabled || noneSelected ? Color.FromArgb("#DDE5FF") : Color.FromArgb("#A7B6D4")) { WidthRequest = 22, HeightRequest = 22 });
-
-        Label effectLabel = new()
-        {
-            Text = isNone ? "Без эффектов" : EffectName(kind),
-            FontSize = 9,
-            HorizontalTextAlignment = TextAlignment.Center,
-            LineBreakMode = LineBreakMode.TailTruncation,
-            MaxLines = 1
-        };
-
-        SettingsVisuals.ApplyText(effectLabel);
-        stack.Children.Add(effectLabel);
-
-        if (enabled)
-        {
-            Label enabledLabel = new()
-            {
-                Text = "ВКЛЮЧЕНО",
-                FontSize = 7,
-                CharacterSpacing = 0.6
-            };
-
-            SettingsVisuals.ApplyAccent(enabledLabel);
-            stack.Children.Add(enabledLabel);
-        }
-
-        card.Content = stack;
-
-        Grid tile = new()
-        {
-            WidthRequest = tileWidth,
-            HeightRequest = enabled ? 82 : 78,
-            Margin = new Thickness(4),
-            HorizontalOptions = LayoutOptions.Start
-        };
-
-        tile.Children.Add(card);
-
-        tile.AutomationId = $"effect-{target}-{kind}";
-
-        tile.GestureRecognizers.Add(new TapGestureRecognizer
-        {
-            Command = new Command(() => ToggleEffect(target, kind, isNone))
-        });
-
-        effectCardViews[(target, kind)] = (card, tile, stack, isNone ? "none" : IconKey(kind));
-
-        grid.Children.Add(tile);
+        card.Selected += (_, _) => ToggleEffect(target, kind, isNone);
+        effectCardViews[(target, kind)] = card;
+        grid.Children.Add(card);
     }
 
     private View BuildEffectTabs(ThemeEffectTarget target, ThemeEffectKind[] kinds, ThemeEffectKind selected)
@@ -434,47 +282,25 @@ public partial class EffectsSettingsPage : ThemePage
 
         foreach (ThemeEffectKind kind in kinds)
         {
-            bool active = kind == selected;
-            Border tab = new()
+            SettingsTabItem tab = new()
             {
+                Key = kind.ToString(),
+                Title = EffectName(kind),
+                IconName = IconKey(kind),
+                IsSelected = kind == selected,
+                ContentOrientation = StackOrientation.Vertical,
+                ContentSpacing = 4,
+                IconSize = 19,
+                TitleFontSize = 9,
+                TitleAlignment = TextAlignment.Center,
                 Padding = new Thickness(9, 8),
-                StrokeThickness = 1,
-                StrokeShape = new RoundRectangle { CornerRadius = 12 }
+                Margin = new Thickness(0, 0, 6, 6),
+                StrokeShape = new RoundRectangle { CornerRadius = 12 },
+                AutomationId = $"effect-tab-{target}-{kind}"
             };
 
-            ApplyEffectSurface(tab, active);
-
-            VerticalStackLayout content = new() 
-            { 
-                Spacing = 4, 
-                HorizontalOptions = LayoutOptions.Center 
-            };
-            
-            content.Children.Add(new SettingsIconView(IconKey(kind), active ? Color.FromArgb("#DDE5FF") : Color.FromArgb("#A7B6D4")) { WidthRequest = 19, HeightRequest = 19 });
-           
-            Label effectLabel = new() 
-            { 
-                Text = EffectName(kind), 
-                FontSize = 9 
-            };
-
-            SettingsVisuals.ApplyText(effectLabel);
-            content.Children.Add(effectLabel);
-
-            tab.Content = content;
-            Grid tabHitSurface = new()
-            {
-                AutomationId = $"effect-tab-{target}-{kind}",
-                Margin = new Thickness(0, 0, 6, 6)
-            };
-
-            tabHitSurface.Children.Add(tab);
-            tabHitSurface.GestureRecognizers.Add(new TapGestureRecognizer
-            {
-                Command = new Command(() => SelectEffectTab(target, kind))
-            });
-
-            row.Children.Add(tabHitSurface);
+            tab.Selected += (_, _) => SelectEffectTab(target, kind);
+            row.Children.Add(tab);
         }
 
         return row;
@@ -636,15 +462,12 @@ public partial class EffectsSettingsPage : ThemePage
         }
 
         Grid panelRoot = new();
-        Border settingsCard = new()
+        SettingsInfoCard settingsCard = new()
         {
-            Padding = 14,
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 17 },
-            Content = panel
+            ShowTitle = false,
+            Body = panel
         };
 
-        ApplyEffectSurface(settingsCard);
         panelRoot.Children.Add(settingsCard);
 
         if (target == ThemeEffectTarget.Background && UsesPrimaryColor(kind))
@@ -944,37 +767,18 @@ public partial class EffectsSettingsPage : ThemePage
 
     private View BuildSlider(string title, float value, double min, double max, Action<float> changed, string format)
     {
-        Slider slider = new() 
-        { 
-            Minimum = min, 
-            Maximum = max, 
-            Value = Math.Clamp(value, (float)min, (float)max) 
-        };
-        Label valueLabel = new() 
-        { 
-            Text = Format(value, format), 
-            FontSize = 10 
-        };
-
-        SettingsVisuals.ApplyText(valueLabel);
-
-        slider.ValueChanged += (_, e) =>
+        SettingsValueSlider slider = new()
         {
-            valueLabel.Text = Format((float)e.NewValue, format);
-            changed((float)e.NewValue);
+            Title = title,
+            Minimum = min,
+            Maximum = max,
+            Value = Math.Clamp(value, (float)min, (float)max),
+            ValueFormat = format
         };
 
-        Grid header = new() { ColumnDefinitions = new ColumnDefinitionCollection { new(GridLength.Star), new(GridLength.Auto) } };
+        slider.ValueChanged += (_, e) => changed((float)e.NewValue);
 
-        header.Add(new Label { Text = title, FontSize = 11 }, 0, 0);
-        header.Add(valueLabel, 1, 0);
-
-        VerticalStackLayout box = new() { Spacing = 0 };
-
-        box.Children.Add(header);
-        box.Children.Add(slider);
-
-        return box;
+        return slider;
     }
 
     private void ToggleEffect(ThemeEffectTarget target, ThemeEffectKind kind, bool isNone)
@@ -1021,37 +825,14 @@ public partial class EffectsSettingsPage : ThemePage
 
     private void RefreshEffectCard(ThemeEffectTarget target, ThemeEffectKind kind)
     {
-        if (!effectCardViews.TryGetValue((target, kind), out (Border Card, Grid Tile, VerticalStackLayout Stack, string Icon) visual)) return;
+        if (!effectCardViews.TryGetValue((target, kind), out EffectOptionCard? card)) return;
 
         bool isNone = kind == ThemeEffectKind.None;
         bool enabled = !isNone && Theme.Effects.Any(effect => effect.Target == target && effect.Kind == kind && effect.IsEnabled);
         bool noneSelected = isNone && !Theme.Effects.Any(effect => effect.Target == target && effect.IsEnabled);
-        bool selected = enabled || noneSelected;
 
-        ApplyEffectSurface(visual.Card, selected);
-
-        visual.Card.StrokeThickness = selected ? 1.5 : 1;
-        visual.Card.HeightRequest = enabled ? 72 : 68;
-        visual.Tile.HeightRequest = enabled ? 82 : 78;
-        visual.Stack.Children[0] = new SettingsIconView(visual.Icon, selected ? Color.FromArgb("#DDE5FF") : Color.FromArgb("#A7B6D4"))
-        {
-            WidthRequest = 22,
-            HeightRequest = 22
-        };
-
-        if (enabled && visual.Stack.Children.Count < 3)
-        {
-            Label enabledLabel = new()
-            {
-                Text = "ВКЛЮЧЕНО",
-                FontSize = 7,
-                CharacterSpacing = 0.6
-            };
-
-            SettingsVisuals.ApplyAccent(enabledLabel);
-            visual.Stack.Children.Add(enabledLabel);
-        }
-        else if (!enabled && visual.Stack.Children.Count > 2) visual.Stack.Children.RemoveAt(2);
+        card.IsEffectEnabled = enabled;
+        card.IsSelected = enabled || noneSelected;
     }
 
     private void SelectEffectTab(ThemeEffectTarget target, ThemeEffectKind kind)
@@ -1099,8 +880,6 @@ public partial class EffectsSettingsPage : ThemePage
         Color = ColorRgba.FromHex("#6EE7D8"), 
         SecondaryColor = ColorRgba.FromHex("#A78BFA")
     };
-
-    private static string Format(float value, string format) => format == "P0" ? value.ToString("P0") : value.ToString(format);
 
     private static string IconKey(ThemeEffectKind kind) => kind switch
     {

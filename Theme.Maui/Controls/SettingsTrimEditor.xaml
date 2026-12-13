@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Theme.Maui.Controls"
+    x:Class="Theme.Maui.Controls.SettingsTrimEditor">
+    <VerticalStackLayout Spacing="10">
+        <Grid ColumnDefinitions="*,Auto">
+            <HorizontalStackLayout Grid.Column="0" Spacing="7">
+                <controls:SettingsIconView
+                    IconName="trim"
+                    WidthRequest="18"
+                    HeightRequest="18" />
+                <Label
+                    Text="Диапазон воспроизведения"
+                    FontSize="13"
+                    FontAttributes="Bold"
+                    VerticalOptions="Center" />
+            </HorizontalStackLayout>
+            <Label
+                Grid.Column="1"
+                Text="ТАЙМЛАЙН"
+                FontSize="9"
+                CharacterSpacing="1.2"
+                VerticalOptions="Center"
+                TextColor="{DynamicResource Theme.Colors.Muted}" />
+        </Grid>
+        <controls:VideoTrimTimelineView
+            x:Name="TimelineView"
+            MaximumSeconds="600"
+            HeightRequest="74" />
+        <Label
+            Text="Перетащите маркеры начала и конца. Ноль в конце означает воспроизведение до конца."
+            FontSize="11"
+            TextColor="{DynamicResource Theme.Colors.Muted}" />
+    </VerticalStackLayout>
+</ContentView>

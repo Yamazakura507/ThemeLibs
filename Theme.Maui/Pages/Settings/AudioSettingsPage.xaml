@@ -88,10 +88,18 @@
                         </Grid>
                     </Border>
                     <ContentView x:Name="ArtworkPlacementHost" />
-                    <Grid ColumnDefinitions="*,Auto"><Label Text="Размер обложки" FontSize="12" /><Label x:Name="ArtworkSizeValue" Grid.Column="1" Text="28 %" FontSize="12" /></Grid>
-                    <Slider x:Name="ArtworkSizeSlider" Minimum="0.1" Maximum="0.8" Value="0.28" ValueChanged="OnArtworkSizeChanged" />
-                    <Grid ColumnDefinitions="*,Auto"><Label Text="Прозрачность обложки" FontSize="12" /><Label x:Name="ArtworkOpacityValue" Grid.Column="1" Text="22 %" FontSize="12" /></Grid>
-                    <Slider x:Name="ArtworkOpacitySlider" Minimum="0" Maximum="0.8" Value="0.22" ValueChanged="OnArtworkOpacityChanged" />
+                    <controls:SettingsValueSlider
+                        x:Name="ArtworkSizeSlider"
+                        Title="Размер обложки"
+                        Minimum="0.1" Maximum="0.8" Value="0.28"
+                        ValueFormat="P0"
+                        ValueChanged="OnVisualizerSliderChanged" />
+                    <controls:SettingsValueSlider
+                        x:Name="ArtworkOpacitySlider"
+                        Title="Прозрачность обложки"
+                        Minimum="0" Maximum="0.8" Value="0.22"
+                        ValueFormat="P0"
+                        ValueChanged="OnVisualizerSliderChanged" />
                 </VerticalStackLayout>
             </Border>
 
@@ -101,17 +109,38 @@
                 <VerticalStackLayout Spacing="10">
                     <Label Text="ЧУВСТВИТЕЛЬНОСТЬ И ФОРМА" FontSize="9" CharacterSpacing="1.5"
                            TextColor="{DynamicResource Theme.Colors.Muted}" />
-                    <Grid ColumnDefinitions="*,Auto"><Label Text="Чувствительность" FontSize="12" /><Label x:Name="SensitivityValue" Grid.Column="1" Text="1,0×" FontSize="12" /></Grid>
-                    <Slider x:Name="SensitivitySlider" Minimum="0.1" Maximum="3" Value="1" ValueChanged="OnSensitivityChanged" />
-                    <Grid ColumnDefinitions="*,Auto"><Label Text="Сглаживание" FontSize="12" /><Label x:Name="SmoothingValue" Grid.Column="1" Text="68 %" FontSize="12" /></Grid>
-                    <Slider x:Name="SmoothingSlider" Minimum="0" Maximum="0.95" Value="0.68" ValueChanged="OnSmoothingChanged" />
-                    <Grid ColumnDefinitions="*,Auto"><Label Text="Высота визуализатора" FontSize="12" /><Label x:Name="HeightValue" Grid.Column="1" Text="44 %" FontSize="12" /></Grid>
-                    <Slider x:Name="HeightSlider" Minimum="0.05" Maximum="0.9" Value="0.44" ValueChanged="OnHeightChanged" />
-                    <Grid ColumnDefinitions="*,Auto"><Label Text="Ширина столбцов" FontSize="12" /><Label x:Name="BarWidthValue" Grid.Column="1" Text="62 %" FontSize="12" /></Grid>
-                    <Slider x:Name="BarWidthSlider" Minimum="0.15" Maximum="0.95" Value="0.62" ValueChanged="OnBarWidthChanged" />
-                    <Grid ColumnDefinitions="*,Auto"><Label Text="Количество частотных полос" FontSize="12" /><Label x:Name="BandCountValue" Grid.Column="1" Text="32" FontSize="12" /></Grid>
-                    <Slider x:Name="BandCountSlider" Minimum="8" Maximum="64" Value="32" MinimumTrackColor="{DynamicResource Theme.Colors.Accent}"
-                            ValueChanged="OnBandCountChanged" />
+                    <controls:SettingsValueSlider
+                        x:Name="SensitivitySlider"
+                        Title="Чувствительность"
+                        Minimum="0.1" Maximum="3" Value="1"
+                        ValueFormat="0.0×"
+                        ValueChanged="OnVisualizerSliderChanged" />
+                    <controls:SettingsValueSlider
+                        x:Name="SmoothingSlider"
+                        Title="Сглаживание"
+                        Minimum="0" Maximum="0.95" Value="0.68"
+                        ValueFormat="P0"
+                        ValueChanged="OnVisualizerSliderChanged" />
+                    <controls:SettingsValueSlider
+                        x:Name="HeightSlider"
+                        Title="Высота визуализатора"
+                        Minimum="0.05" Maximum="0.9" Value="0.44"
+                        ValueFormat="P0"
+                        ValueChanged="OnVisualizerSliderChanged" />
+                    <controls:SettingsValueSlider
+                        x:Name="BarWidthSlider"
+                        Title="Ширина столбцов"
+                        Minimum="0.15" Maximum="0.95" Value="0.62"
+                        ValueFormat="P0"
+                        ValueChanged="OnVisualizerSliderChanged" />
+                    <controls:SettingsValueSlider
+                        x:Name="BandCountSlider"
+                        Title="Количество частотных полос"
+                        Minimum="8" Maximum="64" Value="32"
+                        ValueFormat="0"
+                        RoundToInteger="True"
+                        MinimumTrackColor="{DynamicResource Theme.Colors.Accent}"
+                        ValueChanged="OnVisualizerSliderChanged" />
                 </VerticalStackLayout>
             </Border>
 

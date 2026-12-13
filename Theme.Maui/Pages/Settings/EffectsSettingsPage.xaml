@@ -6,5 +6,67 @@
     x:Class="Theme.Maui.Pages.Settings.EffectsSettingsPage"
     Title="Эффекты"
     ShowHeader="False">
-    <ContentView x:Name="PageRoot" />
+    <ScrollView VerticalScrollBarVisibility="Never">
+        <VerticalStackLayout
+            x:Name="PageContent"
+            Spacing="10"
+            Padding="2,3,2,10"
+            MaximumWidthRequest="900"
+            HorizontalOptions="Center">
+            <VerticalStackLayout Spacing="4">
+                <Label
+                    Text="Эффекты фона"
+                    FontSize="24"
+                    FontAttributes="Bold" />
+                <Label
+                    Text="Выберите несколько слоёв. Нажмите на карточку повторно, чтобы отключить эффект."
+                    FontSize="11"
+                    TextColor="{DynamicResource Theme.Colors.Muted}" />
+            </VerticalStackLayout>
+
+            <Label
+                Text="ЗАТЕМНЕНИЕ СОДЕРЖИМОГО"
+                FontSize="9"
+                CharacterSpacing="1.5"
+                FontAttributes="Bold"
+                TextColor="{DynamicResource Theme.Colors.Muted}" />
+            <ContentView x:Name="OverlayControlHost" />
+
+            <Label
+                Text="СЛОИ ФОНА"
+                FontSize="9"
+                CharacterSpacing="1.5"
+                FontAttributes="Bold"
+                TextColor="{DynamicResource Theme.Colors.Muted}" />
+            <ContentView x:Name="BackgroundGridHost" />
+
+            <Label
+                Text="НАСТРОЙКИ ЭФФЕКТА"
+                FontSize="9"
+                CharacterSpacing="1.5"
+                FontAttributes="Bold"
+                TextColor="{DynamicResource Theme.Colors.Muted}" />
+            <ContentView x:Name="BackgroundTabsHost" />
+            <ContentView x:Name="BackgroundSettingsHost" />
+
+            <VerticalStackLayout
+                x:Name="GradientSection"
+                Spacing="10"
+                IsVisible="False">
+                <Label
+                    Text="ЭФФЕКТ ГРАДИЕНТА"
+                    FontSize="9"
+                    CharacterSpacing="1.5"
+                    FontAttributes="Bold"
+                    TextColor="{DynamicResource Theme.Colors.Muted}" />
+                <Label
+                    Text="Для градиента можно выбрать только один динамический эффект. Выбор другого автоматически заменит текущий."
+                    FontSize="11"
+                    TextColor="{DynamicResource Theme.Colors.Muted}" />
+                <ContentView x:Name="GradientGridHost" />
+                <ContentView x:Name="GradientTabsHost" />
+                <ContentView x:Name="GradientSettingsHost" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
 </theme:ThemePage>

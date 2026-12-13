@@ -8,7 +8,7 @@ using Stretch = Microsoft.UI.Xaml.Media.Stretch;
 namespace Theme.Maui.Controls;
 
 /// <summary>
-/// Provides theme video view handler functionality.
+/// Maps the cross-platform video view to a Windows MediaPlayerElement and synchronizes its playback state.
 /// </summary>
 public partial class ThemeVideoViewHandler : ViewHandler<ThemeVideoView, MediaPlayerElement>
 {
@@ -30,7 +30,7 @@ public partial class ThemeVideoViewHandler : ViewHandler<ThemeVideoView, MediaPl
     private bool isDisconnected;
 
     /// <summary>
-    /// Executes the theme video view handler operation.
+    /// Initializes the Windows media handler with the property mapper used by ThemeVideoView.
     /// </summary>
     public ThemeVideoViewHandler() : base(Mapper) { }
 

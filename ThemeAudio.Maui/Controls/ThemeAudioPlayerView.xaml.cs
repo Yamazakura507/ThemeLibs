@@ -34,7 +34,7 @@ public partial class ThemeAudioPlayerView : ContentView
     private bool isShutdown;
 
     /// <summary>
-    /// Executes the theme audio player view operation.
+    /// Initializes the player layout, binds playback controls, and connects player state events.
     /// </summary>
     public ThemeAudioPlayerView()
     {
@@ -80,19 +80,19 @@ public partial class ThemeAudioPlayerView : ContentView
     /// </summary>
     public AudioSpectrumTrack? SpectrumTrack { get; private set; }
     /// <summary>
-    /// Executes the playback position operation.
+    /// Gets the current playback position, using the active native or external playback source.
     /// </summary>
     public TimeSpan PlaybackPosition => TimeSpan.FromSeconds(Math.Max(0, externalPlayback ? externalElapsed : player?.CurrentPosition ?? 0));
     /// <summary>
-    /// Gets the is playing value.
+    /// Gets whether the current audio source is playing.
     /// </summary>
     public bool IsPlaying => externalPlayback ? externalPlaying : player?.IsPlaying == true;
     /// <summary>
-    /// Executes the current volume operation.
+    /// Gets the effective output volume, returning zero while muted.
     /// </summary>
     public float CurrentVolume => isMuted ? 0f : (float)VolumeSlider.Value;
     /// <summary>
-    /// Gets the has artwork value.
+    /// Gets whether artwork is available for the current track.
     /// </summary>
     public bool HasArtwork => CurrentTrack?.HasArtwork == true;
 

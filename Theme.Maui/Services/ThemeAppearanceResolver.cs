@@ -359,7 +359,7 @@ public static class ThemeAppearanceResolver
 
             return;
         }
-        if (value is not (Color or LinearGradientBrush) && currentValue.Equals(value)) return;
+        if (value is not (Color or LinearGradientBrush) && Equals(currentValue, value)) return;
         if (activeTransitionDuration <= TimeSpan.Zero)
         {
             ColorTweens.Remove(key);

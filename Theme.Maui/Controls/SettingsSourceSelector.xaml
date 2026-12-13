@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Theme.Maui.Controls"
+    x:Class="Theme.Maui.Controls.SettingsSourceSelector"
+    x:Name="Root">
+    <Border
+        Padding="12"
+        StrokeThickness="1"
+        StrokeShape="RoundRectangle 14"
+        Background="{DynamicResource Theme.Brushes.SurfaceElevated}"
+        Stroke="{DynamicResource Theme.Colors.Border}">
+        <VerticalStackLayout Spacing="8">
+            <Grid
+                x:Name="ChooseRow"
+                ColumnDefinitions="48,*,Auto"
+                ColumnSpacing="10">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnChooseTapped" />
+                </Grid.GestureRecognizers>
+                <Image
+                    Source="{Binding FileIcon, Source={x:Reference Root}}"
+                    WidthRequest="42"
+                    HeightRequest="42"
+                    Aspect="AspectFit"
+                    VerticalOptions="Center" />
+                <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                    <Label
+                        Text="{Binding FileName, Source={x:Reference Root}}"
+                        FontSize="12"
+                        FontAttributes="Bold"
+                        VerticalOptions="Center"
+                        LineBreakMode="TailTruncation" />
+                    <Label
+                        Text="Нажмите на карточку, чтобы открыть выбор файла"
+                        FontSize="11"
+                        TextColor="{DynamicResource Theme.Colors.Muted}" />
+                </VerticalStackLayout>
+                <Label
+                    Grid.Column="2"
+                    Text="›"
+                    FontSize="25"
+                    VerticalOptions="Center"
+                    TextColor="{DynamicResource Theme.Colors.Accent}" />
+            </Grid>
+            <Grid
+                x:Name="FormatRow"
+                IsVisible="{Binding HasFormatSettings, Source={x:Reference Root}}"
+                ColumnDefinitions="18,*,Auto"
+                ColumnSpacing="6">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnFormatsTapped" />
+                </Grid.GestureRecognizers>
+                <controls:SettingsIconView
+                    IconName="formats"
+                    WidthRequest="14"
+                    HeightRequest="14" />
+                <Label
+                    Grid.Column="1"
+                    Text="{Binding FormatSummary, Source={x:Reference Root}}"
+                    FontSize="9"
+                    TextColor="{DynamicResource Theme.Colors.Muted}"
+                    LineBreakMode="TailTruncation" />
+                <Label
+                    Grid.Column="2"
+                    Text="Настроить"
+                    FontSize="9"
+                    VerticalOptions="Center"
+                    TextColor="{DynamicResource Theme.Colors.Accent}" />
+            </Grid>
+        </VerticalStackLayout>
+    </Border>
+</ContentView>

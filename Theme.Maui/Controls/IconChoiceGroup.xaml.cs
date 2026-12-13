@@ -7,9 +7,7 @@ namespace Theme.Maui.Controls;
 /// </summary>
 public sealed partial class IconChoiceGroup : ContentView
 {
-    private readonly string[] titles;
-    private readonly string[] icons;
-    private readonly List<Border> cards = [];
+    private readonly List<SettingsTabItem> tabs = [];
     private int selectedIndex = -1;
 
     /// <summary>
@@ -25,19 +23,22 @@ public sealed partial class IconChoiceGroup : ContentView
         get => selectedIndex;
         set
         {
-            int normalized = value >= 0 && value < titles.Length ? value : -1;
+            int normalized = value >= 0 && value < tabs.Count ? value : -1;
 
             if (selectedIndex == normalized) return;
 
             selectedIndex = normalized;
-
             UpdateVisuals();
         }
     }
 
     /// <summary>
-    /// Executes the icon choice group operation.
+    /// Initializes the icon choice group and prepares its selectable items.
     /// </summary>
+    /// <param name="optionTitles">Display labels for the selectable options.</param>
+    /// <param name="optionIcons">Vector icon names corresponding to each option title.</param>
+    /// <param name="columns">Number of columns used to calculate the width of vertical option cards.</param>
+    /// <param name="compactHorizontal">Uses a compact horizontal icon-and-title layout when enabled.</param>
     public IconChoiceGroup(string[] optionTitles, string[] optionIcons, int columns = 4, bool compactHorizontal = false)
     {
         ArgumentNullException.ThrowIfNull(optionTitles);
@@ -48,95 +49,35 @@ public sealed partial class IconChoiceGroup : ContentView
 
         InitializeComponent();
 
-        titles = optionTitles.ToArray();
-        icons = optionIcons.ToArray();
-        FlexLayout layout = OptionsLayout;
-
-        for (int i = 0; i < titles.Length; i++)
+        for (int i = 0; i < optionTitles.Length; i++)
         {
             int index = i;
-            View content;
-            double cardWidth;
-            double cardHeight;
-            Thickness cardMargin;
-            Thickness cardPadding;
-
-            SettingsIconView icon = new(icons[i])
+            SettingsTabItem tab = new()
             {
-                WidthRequest = compactHorizontal ? 18 : 23,
-                HeightRequest = compactHorizontal ? 18 : 23
-            };
-            Label label = new()
-            {
-                Text = titles[i],
-                FontSize = compactHorizontal ? 11 : 9,
-                HorizontalTextAlignment = compactHorizontal ? TextAlignment.Start : TextAlignment.Center,
-                VerticalOptions = LayoutOptions.Center,
-                LineBreakMode = LineBreakMode.TailTruncation,
-                MaxLines = 1
-            };
-
-            label.SetDynamicResource(Label.TextColorProperty, "Theme.Colors.Text");
-
-            if (compactHorizontal)
-            {
-                HorizontalStackLayout row = new()
-                {
-                    Spacing = 7,
-                    HorizontalOptions = LayoutOptions.Center,
-                    VerticalOptions = LayoutOptions.Center
-                };
-
-                row.Children.Add(icon);
-                row.Children.Add(label);
-
-                content = row;
-                cardWidth = -1;
-                cardHeight = 40;
-                cardMargin = new Thickness(0, 0, 7, 0);
-                cardPadding = new Thickness(12, 9);
-            }
-            else
-            {
-                VerticalStackLayout column = new()
-                {
-                    Spacing = 5,
-                    HorizontalOptions = LayoutOptions.Center,
-                    VerticalOptions = LayoutOptions.Center
-                };
-                column.Children.Add(icon);
-                column.Children.Add(label);
-                content = column;
-                cardWidth = Math.Clamp(320d / columns, 56d, 120d);
-                cardHeight = 66;
-                cardMargin = new Thickness(0, 0, 6, 6);
-                cardPadding = new Thickness(5, 6);
-            }
-
-            Border card = new()
-            {
-                WidthRequest = cardWidth,
-                HeightRequest = cardHeight,
-                Margin = cardMargin,
-                Padding = cardPadding,
-                StrokeThickness = 1,
+                Key = index.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                Title = optionTitles[i],
+                IconName = optionIcons[i],
+                ContentOrientation = compactHorizontal ? StackOrientation.Horizontal : StackOrientation.Vertical,
+                ContentSpacing = compactHorizontal ? 7 : 5,
+                IconSize = compactHorizontal ? 18 : 23,
+                TitleFontSize = compactHorizontal ? 11 : 9,
+                TitleAlignment = compactHorizontal ? TextAlignment.Start : TextAlignment.Center,
+                WidthRequest = compactHorizontal ? -1 : Math.Clamp(320d / columns, 56d, 120d),
+                HeightRequest = compactHorizontal ? 40 : 66,
+                Margin = compactHorizontal ? new Thickness(0, 0, 7, 0) : new Thickness(0, 0, 6, 6),
+                Padding = compactHorizontal ? new Thickness(12, 9) : new Thickness(5, 6),
                 StrokeShape = new RoundRectangle { CornerRadius = 12 },
-                Content = content
+                AutomationId = $"IconChoiceGroup-Option-{index}"
+            };
+            tab.Selected += (_, _) =>
+            {
+                SelectedIndex = index;
+
+                SelectionChanged?.Invoke(index);
             };
 
-            global::Theme.Maui.Models.ThemeShadow.SetIsEnabled(card, false);
-            card.GestureRecognizers.Add(new TapGestureRecognizer
-            {
-                Command = new Command(() =>
-                {
-                    SelectedIndex = index;
-                    SelectionChanged?.Invoke(index);
-                })
-            });
-            SemanticProperties.SetDescription(card, titles[i]);
-            SemanticProperties.SetHint(card, "Activate to select this option.");
-            cards.Add(card);
-            layout.Children.Add(card);
+            tabs.Add(tab);
+            OptionsLayout.Children.Add(tab);
         }
 
         AutomationId = "IconChoiceGroup";
@@ -146,12 +87,6 @@ public sealed partial class IconChoiceGroup : ContentView
 
     private void UpdateVisuals()
     {
-        for (int i = 0; i < cards.Count; i++)
-        {
-            bool selected = i == selectedIndex;
-
-            cards[i].SetDynamicResource(Border.BackgroundProperty, selected ? "Theme.Brushes.SurfaceSelected" : "Theme.Brushes.Surface");
-            cards[i].SetDynamicResource(Border.StrokeProperty, selected ? "Theme.Colors.Accent" : "Theme.Colors.Border");
-        }
+        for (int i = 0; i < tabs.Count; i++) tabs[i].IsSelected = i == selectedIndex;
     }
 }

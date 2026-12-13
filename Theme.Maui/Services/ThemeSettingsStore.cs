@@ -26,7 +26,7 @@ public sealed class ThemeSettingsStore
     private bool notificationPending;
 
     /// <summary>
-    /// Gets the shared value.
+    /// Gets the application-wide theme settings store instance.
     /// </summary>
     public static ThemeSettingsStore Shared => lazy.Value;
 
@@ -46,7 +46,7 @@ public sealed class ThemeSettingsStore
     public void SetAudioPlaybackRequested(bool requested) => AudioPlaybackRequested = requested;
 
     /// <summary>
-    /// Occurs when theme changed changes or is raised.
+    /// Occurs when the persisted theme profile changes.
     /// </summary>
     public event EventHandler<ThemeProfile>? ThemeChanged;
 

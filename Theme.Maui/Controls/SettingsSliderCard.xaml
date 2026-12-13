@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:tc="clr-namespace:Theme.Controls.Maui;assembly=Theme.Controls.Maui"
     x:Class="Theme.Maui.Controls.SettingsSliderCard"
+    x:Name="Root"
     Padding="12,8"
     StrokeThickness="1"
     StrokeShape="RoundRectangle 13"
@@ -11,11 +12,16 @@
     Stroke="{DynamicResource Theme.Colors.Border}">
     <VerticalStackLayout Spacing="4">
         <Grid ColumnDefinitions="*,Auto">
-            <Label x:Name="TitleLabel" FontSize="11" />
-            <Label x:Name="HintLabel" Grid.Column="1" FontSize="9" TextColor="{DynamicResource Theme.Colors.Muted}" />
+            <Label Text="{Binding Title, Source={x:Reference Root}}" FontSize="11" />
+            <Label Text="{Binding RangeHint, Source={x:Reference Root}}"
+                   Grid.Column="1" FontSize="9" TextColor="{DynamicResource Theme.Colors.Muted}" />
         </Grid>
         <tc:ThemeSlider
-            x:Name="ValueSlider"
+            Minimum="{Binding Minimum, Source={x:Reference Root}}"
+            Maximum="{Binding Maximum, Source={x:Reference Root}}"
+            Value="{Binding Value, Source={x:Reference Root}, Mode=TwoWay}"
+            Variant="{Binding Variant, Source={x:Reference Root}}"
+            SemanticProperties.Description="{Binding Title, Source={x:Reference Root}}"
             AccentColor="{DynamicResource Theme.Colors.Accent}"
             ValueChanged="OnSliderValueChanged" />
     </VerticalStackLayout>

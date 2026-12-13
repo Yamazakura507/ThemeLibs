@@ -8,7 +8,7 @@ namespace Theme.Maui.Pages.Abstract;
 public abstract partial class ThemeSettingsPage : ThemePage
 {
     /// <summary>
-    /// Executes the theme settings page operation.
+    /// Initializes the settings base page and loads the currently persisted theme profile.
     /// </summary>
     protected ThemeSettingsPage()
     {

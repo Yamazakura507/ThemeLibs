@@ -12,7 +12,7 @@ using Theme.Maui.Services;
 namespace Theme.Maui.Controls;
 
 /// <summary>
-/// Provides theme page shell functionality.
+/// Composes a page's themed background, media playback, audio visualization, and content layers.
 /// </summary>
 public partial class ThemePageShell : ContentView
 {
@@ -42,7 +42,7 @@ public partial class ThemePageShell : ContentView
     private bool headerVisible = true;
 
     /// <summary>
-    /// Executes the theme page shell operation.
+    /// Initializes the background, audio, video, and visualization layers and connects their lifecycle events.
     /// </summary>
     public ThemePageShell()
     {
@@ -70,7 +70,7 @@ public partial class ThemePageShell : ContentView
     }
 
     /// <summary>
-    /// Gets the body value.
+    /// Gets or sets the content view displayed above the shared background and media layers.
     /// </summary>
     public View? Body
     {

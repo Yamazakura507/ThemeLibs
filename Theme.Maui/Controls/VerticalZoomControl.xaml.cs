@@ -39,12 +39,12 @@ public sealed partial class VerticalZoomControl : GraphicsView
         propertyChanged: OnPalettePropertyChanged);
 
     /// <summary>
-    /// Occurs when scale changed changes or is raised.
+    /// Occurs when the zoom value changes; the Boolean argument indicates whether the interaction has finished.
     /// </summary>
     public event Action<double, bool>? ScaleChanged;
 
     /// <summary>
-    /// Gets the track color value.
+    /// Gets or sets the background color of the zoom track.
     /// </summary>
     public Color TrackColor 
     { 
@@ -53,7 +53,7 @@ public sealed partial class VerticalZoomControl : GraphicsView
     }
 
     /// <summary>
-    /// Gets the progress color value.
+    /// Gets or sets the color of the filled zoom track.
     /// </summary>
     public Color ProgressColor 
     {
@@ -62,7 +62,7 @@ public sealed partial class VerticalZoomControl : GraphicsView
     }
 
     /// <summary>
-    /// Gets the thumb color value.
+    /// Gets or sets the fill color of the draggable zoom thumb.
     /// </summary>
     public Color ThumbColor 
     { 
@@ -71,7 +71,7 @@ public sealed partial class VerticalZoomControl : GraphicsView
     }
 
     /// <summary>
-    /// Gets the thumb stroke color value.
+    /// Gets or sets the outline color of the draggable zoom thumb.
     /// </summary>
     public Color ThumbStrokeColor 
     { 
@@ -92,7 +92,7 @@ public sealed partial class VerticalZoomControl : GraphicsView
     }
 
     /// <summary>
-    /// Gets the value value.
+    /// Gets or sets the zoom factor, clamped to the supported range from 1× to 4×.
     /// </summary>
     public double Value
     {
@@ -107,7 +107,7 @@ public sealed partial class VerticalZoomControl : GraphicsView
     }
 
     /// <summary>
-    /// Executes the vertical zoom control operation.
+    /// Initializes the zoom drawable, applies theme resources, and connects touch interaction handlers.
     /// </summary>
     public VerticalZoomControl()
     {

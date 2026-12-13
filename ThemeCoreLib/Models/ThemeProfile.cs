@@ -19,12 +19,12 @@ public sealed record ThemeProfile
     public ThemeBackgroundKind BackgroundKind { get; init; } = ThemeBackgroundKind.Gradient;
 
     /// <summary>
-    /// Executes the base color operation.
+    /// Gets or sets the solid background color used when the profile uses a solid background.
     /// </summary>
     public ColorRgba BaseColor { get; init; } = ColorRgba.FromHex("#111827");
 
     /// <summary>
-    /// Executes the gradient operation.
+    /// Gets or sets the gradient definition used by gradient backgrounds.
     /// </summary>
     public ColorGradient Gradient { get; init; } = new()
     {
@@ -90,17 +90,17 @@ public sealed record ThemeProfile
     public ThemeVisualizerKind Visualizer { get; init; } = ThemeVisualizerKind.Bars;
 
     /// <summary>
-    /// Executes the audio visualizer operation.
+    /// Gets or sets the audio visualization style and rendering parameters.
     /// </summary>
     public AudioVisualizerSettings AudioVisualizer { get; init; } = new();
 
     /// <summary>
-    /// Executes the interface operation.
+    /// Gets or sets the interface appearance options, including control variants and depth.
     /// </summary>
     public ThemeInterfaceSettings Interface { get; init; } = new();
 
     /// <summary>
-    /// Executes the text operation.
+    /// Gets or sets the typography options applied to interface text.
     /// </summary>
     public ThemeTextSettings Text { get; init; } = new();
 
@@ -240,7 +240,7 @@ public sealed record ThemeProfile
     }
 
     /// <summary>
-    /// Executes the default operation.
+    /// Gets a new theme profile populated with the library's default settings.
     /// </summary>
     public static ThemeProfile Default => new();
 }

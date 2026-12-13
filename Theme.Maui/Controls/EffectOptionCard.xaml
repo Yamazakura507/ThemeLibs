@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Theme.Maui.Controls"
+    xmlns:theme="clr-namespace:Theme.Maui.Models"
+    x:Class="Theme.Maui.Controls.EffectOptionCard"
+    x:Name="Root"
+    HorizontalOptions="Start"
+    theme:ThemeShadow.IsEnabled="False">
+    <Grid
+        HeightRequest="78"
+        WidthRequest="146"
+        Margin="4">
+        <Grid.Triggers>
+            <DataTrigger TargetType="Grid"
+                         Binding="{Binding IsEffectEnabled, Source={x:Reference Root}}"
+                         Value="True">
+                <Setter Property="HeightRequest" Value="82" />
+            </DataTrigger>
+        </Grid.Triggers>
+        <Border
+            x:Name="Card"
+            WidthRequest="146"
+            MaximumWidthRequest="146"
+            HeightRequest="68"
+            Padding="5,6"
+            StrokeThickness="1"
+            StrokeShape="RoundRectangle 12"
+            Background="{DynamicResource Theme.Brushes.Surface}"
+            Stroke="{DynamicResource Theme.Colors.Border}">
+            <Border.Triggers>
+                <DataTrigger TargetType="Border"
+                             Binding="{Binding IsSelected, Source={x:Reference Root}}"
+                             Value="True">
+                    <Setter Property="Background" Value="{DynamicResource Theme.Brushes.SurfaceSelected}" />
+                    <Setter Property="Stroke" Value="{DynamicResource Theme.Colors.Accent}" />
+                    <Setter Property="StrokeThickness" Value="1.5" />
+                </DataTrigger>
+                <DataTrigger TargetType="Border"
+                             Binding="{Binding IsEffectEnabled, Source={x:Reference Root}}"
+                             Value="True">
+                    <Setter Property="HeightRequest" Value="72" />
+                </DataTrigger>
+            </Border.Triggers>
+            <VerticalStackLayout
+                Spacing="3"
+                HorizontalOptions="Center"
+                VerticalOptions="Center">
+                <controls:SettingsIconView
+                    IconName="{Binding IconName, Source={x:Reference Root}}"
+                    IconColor="#A7B6D4"
+                    WidthRequest="22"
+                    HeightRequest="22">
+                    <controls:SettingsIconView.Triggers>
+                        <DataTrigger TargetType="controls:SettingsIconView"
+                                     Binding="{Binding IsSelected, Source={x:Reference Root}}"
+                                     Value="True">
+                            <Setter Property="IconColor" Value="#DDE5FF" />
+                        </DataTrigger>
+                    </controls:SettingsIconView.Triggers>
+                </controls:SettingsIconView>
+                <Label
+                    Text="{Binding Title, Source={x:Reference Root}}"
+                    FontSize="9"
+                    HorizontalTextAlignment="Center"
+                    LineBreakMode="TailTruncation"
+                    MaxLines="1"
+                    TextColor="{DynamicResource Theme.Colors.Text}" />
+                <Label
+                    Text="ВКЛЮЧЕНО"
+                    FontSize="7"
+                    CharacterSpacing="0.6"
+                    TextColor="{DynamicResource Theme.Colors.Accent}"
+                    IsVisible="{Binding IsEffectEnabled, Source={x:Reference Root}}" />
+            </VerticalStackLayout>
+        </Border>
+        <Grid.GestureRecognizers>
+            <TapGestureRecognizer Tapped="OnTapped" />
+        </Grid.GestureRecognizers>
+    </Grid>
+</ContentView>

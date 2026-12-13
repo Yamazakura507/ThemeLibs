@@ -20,7 +20,7 @@ public partial class ThemeEffectsView : ContentView
     private ThemeProfile requestedProfile = ThemeProfile.Default;
 
     /// <summary>
-    /// Executes the theme effects view operation.
+    /// Initializes the effect drawable and connects its loaded and unloaded lifecycle.
     /// </summary>
     public ThemeEffectsView()
     {

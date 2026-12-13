@@ -9,12 +9,12 @@ public sealed class ThemeStorageService
     private static readonly Lazy<ThemeStorageService> lazy = new(() => new ThemeStorageService());
 
     /// <summary>
-    /// Gets the shared value.
+    /// Gets the application-wide theme storage service instance.
     /// </summary>
     public static ThemeStorageService Shared => lazy.Value;
 
     /// <summary>
-    /// Executes the default root operation.
+    /// Gets the default application data directory used for imported theme assets.
     /// </summary>
     public string DefaultRoot => Path.Combine(FileSystem.AppDataDirectory, "ThemeStudio");
 

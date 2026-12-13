@@ -73,7 +73,7 @@ public sealed record ThemeEffectSettings
     /// </summary>
     public ColorRgba? SecondaryColor { get; init; }
     /// <summary>
-    /// Gets the display name value.
+    /// Gets a display label combining the effect kind and its target layer.
     /// </summary>
     public string DisplayName => $"{Kind} · {Target}";
 

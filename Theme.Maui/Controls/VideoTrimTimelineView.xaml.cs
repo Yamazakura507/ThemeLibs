@@ -11,12 +11,12 @@ public sealed partial class VideoTrimTimelineView : ContentView
     private bool draggingStart;
 
     /// <summary>
-    /// Occurs when range changed changes or is raised.
+    /// Occurs when either trim boundary changes; the event provides the start and end times in seconds.
     /// </summary>
     public event Action<float, float>? RangeChanged;
 
     /// <summary>
-    /// Gets the maximum seconds value.
+    /// Gets or sets the maximum timeline duration, in seconds.
     /// </summary>
     public float MaximumSeconds
     {
@@ -30,7 +30,7 @@ public sealed partial class VideoTrimTimelineView : ContentView
     }
 
     /// <summary>
-    /// Gets the start seconds value.
+    /// Gets or sets the selected trim start time, in seconds.
     /// </summary>
     public float StartSeconds
     {
@@ -44,7 +44,7 @@ public sealed partial class VideoTrimTimelineView : ContentView
     }
 
     /// <summary>
-    /// Gets the end seconds value.
+    /// Gets or sets the selected trim end time, in seconds; zero represents the end of the media.
     /// </summary>
     public float EndSeconds
     {
@@ -58,7 +58,7 @@ public sealed partial class VideoTrimTimelineView : ContentView
     }
 
     /// <summary>
-    /// Executes the video trim timeline view operation.
+    /// Initializes the timeline drawable and subscribes to touch and drag input.
     /// </summary>
     public VideoTrimTimelineView()
     {

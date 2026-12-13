@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="Theme.Maui.Controls.SettingsValueSlider"
+    x:Name="Root">
+    <VerticalStackLayout Spacing="0">
+        <Grid ColumnDefinitions="*,Auto">
+            <Label
+                Text="{Binding Title, Source={x:Reference Root}}"
+                FontSize="11"
+                TextColor="{DynamicResource Theme.Colors.Text}" />
+            <Label
+                x:Name="ValueLabel"
+                Grid.Column="1"
+                FontSize="10"
+                TextColor="{DynamicResource Theme.Colors.Text}" />
+        </Grid>
+        <Slider
+            Minimum="{Binding Minimum, Source={x:Reference Root}}"
+            Maximum="{Binding Maximum, Source={x:Reference Root}}"
+            MinimumTrackColor="{Binding MinimumTrackColor, Source={x:Reference Root}}"
+            Value="{Binding Value, Source={x:Reference Root}, Mode=TwoWay}"
+            ValueChanged="OnSliderValueChanged" />
+    </VerticalStackLayout>
+</ContentView>

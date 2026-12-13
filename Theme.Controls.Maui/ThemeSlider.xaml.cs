@@ -58,7 +58,7 @@ public sealed partial class ThemeSlider : ContentView
     private double dragStartValue;
 
     /// <summary>
-    /// Executes the theme slider operation.
+    /// Initializes the slider drawing surface and its tap and drag gesture recognizers.
     /// </summary>
     public ThemeSlider()
     {

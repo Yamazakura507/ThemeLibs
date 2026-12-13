@@ -12,7 +12,7 @@ public static class WallpaperEngineService
     private const string AndroidCompanionPackage = "io.wallpaperengine.weclient";
 
     /// <summary>
-    /// Gets the is android companion value.
+    /// Gets whether the Wallpaper Engine companion app is installed on Android.
     /// </summary>
     public static bool IsAndroidCompanion
     {
@@ -163,7 +163,7 @@ public static class WallpaperEngineService
 
                     if (source is null)
                     {
-                        string[] media = folder.EnumerateSupportedMedia(, cancellationToken);
+                        string[] media = folder.EnumerateSupportedMedia(cancellationToken);
                         string[] contentMedia = media.Where(path => !path.IsPreviewAsset()).ToArray();
                         IReadOnlyList<string> candidates = contentMedia.Length > 0 ? contentMedia : media;
 

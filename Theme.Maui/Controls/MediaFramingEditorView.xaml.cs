@@ -40,7 +40,7 @@ public sealed partial class MediaFramingEditorView : ContentView
     public event Action<float, float, float, bool>? TransformChanged;
 
     /// <summary>
-    /// Gets the preview height value.
+    /// Gets or sets the height of the media preview area, in device-independent units.
     /// </summary>
     public double PreviewHeight
     {
@@ -58,7 +58,7 @@ public sealed partial class MediaFramingEditorView : ContentView
     }
 
     /// <summary>
-    /// Executes the media framing editor view operation.
+    /// Initializes the media framing preview and connects its pan and pinch gestures.
     /// </summary>
     public MediaFramingEditorView()
     {

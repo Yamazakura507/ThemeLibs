@@ -41,7 +41,7 @@ public partial class ThemePage : ContentPage
         propertyChanged: OnShowHeaderChanged);
 
     /// <summary>
-    /// Gets the show header value.
+    /// Gets or sets whether the shared page header and its audio player are visible.
     /// </summary>
     public bool ShowHeader
     {
@@ -50,7 +50,7 @@ public partial class ThemePage : ContentPage
     }
 
     /// <summary>
-    /// Gets the theme value.
+    /// Gets or sets the theme profile applied to this page's background and media layer.
     /// </summary>
     public ThemeProfile Theme
     {
@@ -59,7 +59,7 @@ public partial class ThemePage : ContentPage
     }
 
     /// <summary>
-    /// Gets the body value.
+    /// Gets or sets the content displayed above the shared themed background.
     /// </summary>
     public View? Body
     {
@@ -68,7 +68,7 @@ public partial class ThemePage : ContentPage
     }
 
     /// <summary>
-    /// Executes the theme page operation.
+    /// Initializes the shared themed shell, restores the current profile, and subscribes to theme changes.
     /// </summary>
     public ThemePage()
     {

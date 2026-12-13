@@ -7,12 +7,12 @@ using Theme.Maui.Services;
 namespace Theme.Maui.Pages.Settings;
 
 /// <summary>
-/// Provides settings home page functionality.
+/// Hosts the appearance, effects, interface, and storage settings sections in a shared navigation shell.
 /// </summary>
 public partial class SettingsHomePage : ThemePage
 {
     /// <summary>
-    /// Gets the suppress background audio playback value.
+    /// Disables background audio playback in the settings navigation shell.
     /// </summary>
     protected override bool SuppressBackgroundAudioPlayback => true;
 
@@ -33,7 +33,7 @@ public partial class SettingsHomePage : ThemePage
     private readonly Dictionary<string, NavigationItemParts> navigationItems = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// Sets ings home page.
+    /// Initializes the settings shell, restores the last selected section, and subscribes to theme updates.
     /// </summary>
     public SettingsHomePage()
     {
@@ -77,103 +77,24 @@ public partial class SettingsHomePage : ThemePage
 
     private NavigationItemParts CreateNavigationItem(string key, string icon, string title, string description)
     {
-        Border surface = new()
+        SettingsNavigationItem surface = new()
         {
-            WidthRequest = 204,
-            HeightRequest = 84,
-            HorizontalOptions = LayoutOptions.Center,
-            Padding = new Thickness(11, 9),
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 14 },
-            BindingContext = key
+            Key = $"settings-nav-{key}",
+            IconName = icon,
+            Title = title,
+            Description = description,
+            AutomationId = $"settings-nav-surface-{key}"
         };
 
         SettingsVisuals.ApplySurface(surface, key == selectedSection);
+        SettingsVisuals.ApplySurface(surface.IconSurface, elevated: true);
+        surface.Selected += (_, _) => ShowSection(key);
 
-        Grid content = new()
-        {
-            ColumnDefinitions = new ColumnDefinitionCollection
-            {
-                new(36),
-                new(GridLength.Star)
-            },
-            ColumnSpacing = 9,
-            HorizontalOptions = LayoutOptions.Fill
-        };
-        Border iconSurface = new()
-        {
-            WidthRequest = 34,
-            HeightRequest = 34,
-            Padding = 5,
-            StrokeThickness = 0,
-            StrokeShape = new RoundRectangle { CornerRadius = 11 },
-            Content = new SettingsIconView(icon, Color.FromArgb("#B8C6E2")),
-            HorizontalOptions = LayoutOptions.Start
-        };
-
-        SettingsVisuals.ApplySurface(iconSurface, elevated: true);
-
-        VerticalStackLayout labels = new()
-        {
-            Spacing = 2,
-            VerticalOptions = LayoutOptions.Center
-        };
-        Label titleLabel = new()
-        {
-            Text = title,
-            FontSize = 13,
-            FontAttributes = FontAttributes.Bold,
-            MaxLines = 1,
-            LineBreakMode = LineBreakMode.TailTruncation
-        };
-
-        SettingsVisuals.ApplyText(titleLabel);
-
-        Label descriptionLabel = new()
-        {
-            Text = description,
-            FontSize = 9,
-            MaxLines = 2,
-            LineBreakMode = LineBreakMode.WordWrap,
-            VerticalOptions = LayoutOptions.Center
-        };
-
-        SettingsVisuals.ApplyMuted(descriptionLabel);
-
-        labels.Children.Add(titleLabel);
-        labels.Children.Add(descriptionLabel);
-        content.Add(iconSurface, 0, 0);
-        content.Add(labels, 1, 0);
-
-        Grid hitTargetHost = new();
-
-        hitTargetHost.Children.Add(content);
-
-        Button hitTarget = new()
-        {
-            Text = string.Empty,
-            AutomationId = $"settings-nav-{key}",
-            BackgroundColor = Colors.Transparent,
-            BorderColor = Colors.Transparent,
-            BorderWidth = 0,
-            CornerRadius = 0,
-            Padding = 0,
-            HorizontalOptions = LayoutOptions.Fill,
-            VerticalOptions = LayoutOptions.Fill,
-            ZIndex = 10
-        };
-
-        SemanticProperties.SetDescription(hitTarget, $"{title}. {description}");
-        SemanticProperties.SetHint(hitTarget, "Открыть раздел настроек");
-
-        hitTarget.Clicked += (_, _) => ShowSection(key);
-
-        hitTargetHost.Children.Add(hitTarget);
-
-        surface.AutomationId = $"settings-nav-surface-{key}";
-        surface.Content = hitTargetHost;
-
-        return new NavigationItemParts(surface, content, iconSurface, labels);
+        return new NavigationItemParts(
+            surface,
+            surface.ContentGrid,
+            surface.IconSurface,
+            surface.Labels);
     }
 
     private static double Lerp(double from, double to, double amount) => from + (to - from) * Math.Clamp(amount, 0d, 1d);
@@ -408,17 +329,15 @@ public partial class SettingsHomePage : ThemePage
     {
         if (Application.Current is null) return;
 
-        foreach (Border item in NavigationItems.Children.OfType<Border>())
+        foreach ((string key, NavigationItemParts parts) in navigationItems)
         {
-            if (item.Content is not Grid content) continue;
+            SettingsVisuals.ApplySurface(parts.Surface, key == selectedSection);
 
-            foreach (VerticalStackLayout labels in content.Children.OfType<VerticalStackLayout>())
-            {
-                Label[] labelItems = labels.Children.OfType<Label>().ToArray();
-               
-                if (labelItems.Length > 0) SettingsVisuals.ApplyText(labelItems[0]);
-                if (labelItems.Length > 1) SettingsVisuals.ApplyMuted(labelItems[1]);
-            }
+            Label? title = parts.Labels.Children.OfType<Label>().FirstOrDefault();
+            Label? description = parts.Labels.Children.OfType<Label>().Skip(1).FirstOrDefault();
+
+            if (title is not null) SettingsVisuals.ApplyText(title);
+            if (description is not null) SettingsVisuals.ApplyMuted(description);
         }
     }
 

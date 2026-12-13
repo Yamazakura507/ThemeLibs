@@ -8,6 +8,7 @@ using System.Diagnostics;
 using Switch = Microsoft.Maui.Controls.Switch;
 using System.Text.RegularExpressions;
 using Theme.Maui.Controls;
+using Theme.Maui.Models;
 using Theme.Maui.Services;
 using ThemeAudio.Maui.Models;
 using ThemeCoreLib.Enums;
@@ -16,7 +17,7 @@ using ThemeCoreLib.Models;
 namespace Theme.Maui.Pages.Settings;
 
 /// <summary>
-/// Provides appearance settings page functionality.
+/// Manages solid, gradient, palette, image, video, YouTube, and Wallpaper Engine backgrounds.
 /// </summary>
 public partial class AppearanceSettingsPage : ThemePage
 {
@@ -64,11 +65,9 @@ public partial class AppearanceSettingsPage : ThemePage
         Maximum = 600, 
         Value = 0 
     };
-    private readonly VideoTrimTimelineView trimTimeline = new() 
-    { 
-        MaximumSeconds = 600, 
-        HeightRequest = 74 
-    };
+    private readonly SettingsTrimEditor trimEditor = new();
+
+    private VideoTrimTimelineView trimTimeline => trimEditor.Timeline;
     private readonly Switch muteVideo = new() { IsToggled = true };
     private Border? solidInterfaceModeChoice;
     private Border? gradientInterfaceModeChoice;
@@ -165,7 +164,7 @@ public partial class AppearanceSettingsPage : ThemePage
     }
 
     /// <summary>
-    /// Executes the appearance settings page operation.
+    /// Initializes background editors and loads the selected profile into the appearance controls.
     /// </summary>
     public AppearanceSettingsPage()
     {
@@ -338,50 +337,17 @@ public partial class AppearanceSettingsPage : ThemePage
         if (WallpaperEngineService.IsInstalled()) yield return ("wallpaper", "Wallpaper Engine", "wallpaper", ThemeBackgroundKind.WallpaperEngine);
     }
 
-    private View CreateTab(string key, string title, string icon)
+    private SettingsTabItem CreateTab(string key, string title, string icon)
     {
-        Border item = new()
+        SettingsTabItem item = new()
         {
-            Padding = new Thickness(11, 8),
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 13 },
-            Margin = new Thickness(0, 0, 6, 6)
+            Key = key,
+            Title = title,
+            IconName = icon,
+            IsSelected = key == selectedTab
         };
 
-        SettingsVisuals.ApplySurface(item);
-        global::Theme.Maui.Models.ThemeShadow.SetIsEnabled(item, false);
-
-        HorizontalStackLayout row = new() 
-        { 
-            Spacing = 7, 
-            VerticalOptions = LayoutOptions.Center 
-        };
-
-        row.Children.Add(new SettingsIconView(icon, Color.FromArgb("#B8C6E2")) 
-        { 
-            WidthRequest = 18, 
-            HeightRequest = 18 
-        });
-
-        Label titleLabel = new() 
-        { 
-            Text = title, 
-            FontSize = 11, 
-            VerticalOptions = LayoutOptions.Center 
-        };
-
-        SettingsVisuals.ApplyText(titleLabel);
-
-        row.Children.Add(titleLabel);
-
-        item.Content = row;
-
-        item.GestureRecognizers.Add(new TapGestureRecognizer 
-        { 
-            Command = new Command(() => Dispatcher.Dispatch(() => SelectTabSafely(key))) 
-        });
-
-        item.BindingContext = key;
+        item.Selected += (_, _) => Dispatcher.Dispatch(() => SelectTabSafely(key));
 
         return item;
     }
@@ -512,12 +478,8 @@ public partial class AppearanceSettingsPage : ThemePage
         if (key == "wallpaper") UpdateWallpaperFramingPreview(null);
         else wallpaperVideoFramingPreview.IsPlaying = false;
 
-        foreach (Border border in tabStrip.Children.OfType<Border>())
-        {
-            bool selected = (string)border.BindingContext == key;
-
-            SettingsVisuals.ApplySurface(border, selected);
-        }
+        foreach (SettingsTabItem tab in tabStrip.Children.OfType<SettingsTabItem>())
+            tab.IsSelected = string.Equals(tab.Key, key, StringComparison.Ordinal);
 
         UpdateInterfaceModeSelector();
 
@@ -605,32 +567,6 @@ public partial class AppearanceSettingsPage : ThemePage
         });
 
         return choice;
-    }
-
-    private void RestoreStoredFileBackground(string key)
-    {
-        ThemeProfile current = ThemeSettingsStore.Shared.CurrentTheme;
-
-        switch (key)
-        {
-            case "image" when current.BackgroundKind != ThemeBackgroundKind.Image 
-                                && IsValidLocalSource(imageSource.Text, loadedProfile.ImageExtensions):
-                ApplyImageSource(imageSource.Text!);
-                break;
-            case "video" when current.BackgroundKind is not (ThemeBackgroundKind.Video or ThemeBackgroundKind.YouTube):
-                if (videoMode == "youtube" && IsYouTubeUrl(youtubeSource.Text)) ApplyVideoSource(ThemeBackgroundKind.YouTube, youtubeSource.Text);
-                else if (IsValidLocalSource(videoSource.Text, loadedProfile.VideoExtensions)) ApplyVideoSource(ThemeBackgroundKind.Video, videoSource.Text);
-                break;
-            case "wallpaper" when current.BackgroundKind != ThemeBackgroundKind.WallpaperEngine 
-                                    && !string.IsNullOrWhiteSpace(current.BackgroundSources.WallpaperEngine):
-                ApplyProfile(current with
-                {
-                    Name = "Wallpaper Engine",
-                    BackgroundKind = ThemeBackgroundKind.WallpaperEngine,
-                    Source = current.BackgroundSources.WallpaperEngine
-                });
-                break;
-        }
     }
 
     private View BuildTabContent(string key)
@@ -905,44 +841,17 @@ public partial class AppearanceSettingsPage : ThemePage
         return stack;
     }
 
-    private View CreateModeTab(string key, string title, string icon)
+    private SettingsTabItem CreateModeTab(string key, string title, string icon)
     {
-        Border tab = new()
+        SettingsTabItem tab = new()
         {
-            Padding = new Thickness(12, 9),
-            Margin = new Thickness(0, 0, 7, 0),
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 12 },
+            Key = key,
+            Title = title,
+            IconName = icon,
+            IsSelected = videoMode == key
         };
 
-        SettingsVisuals.ApplySurface(tab, videoMode == key);
-        global::Theme.Maui.Models.ThemeShadow.SetIsEnabled(tab, false);
-
-        HorizontalStackLayout row = new() { Spacing = 7 };
-
-        row.Children.Add(new SettingsIconView(icon) 
-        {
-            WidthRequest = 18, 
-            HeightRequest = 18 
-        });
-
-        Label titleLabel = new() 
-        { 
-            Text = title, 
-            FontSize = 11, 
-            VerticalOptions = LayoutOptions.Center 
-        };
-
-        SettingsVisuals.ApplyText(titleLabel);
-        row.Children.Add(titleLabel);
-
-        tab.Content = row;
-        tab.BindingContext = key;
-
-        tab.GestureRecognizers.Add(new TapGestureRecognizer
-        {
-            Command = new Command(() => SelectVideoMode(key))
-        });
+        tab.Selected += (_, _) => SelectVideoMode(key);
 
         return tab;
     }
@@ -956,13 +865,8 @@ public partial class AppearanceSettingsPage : ThemePage
         if (localVideoFileSettings is not null) localVideoFileSettings.IsVisible = key == "local" && IsValidLocalSource(videoSource.Text, loadedProfile.VideoExtensions);
         if (youtubeVideoFileSettings is not null) youtubeVideoFileSettings.IsVisible = key == "youtube" && IsYouTubeUrl(youtubeSource.Text);
 
-        foreach (Border tab in videoModeTabs.Children.OfType<Border>())
-        {
-            bool selected = string.Equals(tab.BindingContext as string, key, StringComparison.Ordinal);
-
-            SettingsVisuals.ApplySurface(tab, selected);
-            global::Theme.Maui.Models.ThemeShadow.SetIsEnabled(tab, false);
-        }
+        foreach (SettingsTabItem tab in videoModeTabs.Children.OfType<SettingsTabItem>())
+            tab.IsSelected = string.Equals(tab.Key, key, StringComparison.Ordinal);
 
         if (key == "youtube")
         {
@@ -1438,118 +1342,24 @@ public partial class AppearanceSettingsPage : ThemePage
 
         if (choose is null) return InfoCard(title, entry);
 
-        Label fileName = new()
+        SettingsSourceSelector selector = new()
         {
-            Text = SourceDisplayName(entry.Text) ?? "Нажмите, чтобы выбрать файл",
-            FontSize = 12,
-            FontAttributes = FontAttributes.Bold,
-            VerticalOptions = LayoutOptions.Center,
-            LineBreakMode = LineBreakMode.TailTruncation
-        };
-        Label hint = Muted("Нажмите на карточку, чтобы открыть выбор файла");
-        Grid row = new()
-        {
-            ColumnDefinitions = new ColumnDefinitionCollection 
-            { 
-                new(48), 
-                new(GridLength.Star), 
-                new(GridLength.Auto) 
-            },
-            ColumnSpacing = 10
+            FileIcon = fileIcon,
+            FileName = SourceDisplayName(entry.Text) ?? "Нажмите, чтобы выбрать файл",
+            HasFormatSettings = formatSettings is not null,
+            FormatSummary = formatSettings is null ? string.Empty : $"Форматы: {formatSettings.SummaryText}"
         };
 
-        row.Add(new Image
-        {
-            Source = fileIcon,
-            WidthRequest = 42,
-            HeightRequest = 42,
-            Aspect = Aspect.AspectFit,
-            VerticalOptions = LayoutOptions.Center
-        }, 0, 0);
-
-        VerticalStackLayout labels = new() 
-        { 
-            Spacing = 3, 
-            VerticalOptions = LayoutOptions.Center 
-        };
-
-        labels.Children.Add(fileName);
-        labels.Children.Add(hint);
-        row.Add(labels, 1, 0);
-
-        Label indicator = new()
-        {
-            Text = "›",
-            FontSize = 25,
-            VerticalOptions = LayoutOptions.Center
-        };
-
-        indicator.SetDynamicResource(Label.TextColorProperty, "Theme.Colors.Accent");
-        row.Add(indicator, 2, 0);
-
-        VerticalStackLayout selectorContent = new() { Spacing = 8 };
-
-        selectorContent.Children.Add(row);
+        selector.ChooseRequested += (_, _) => choose(this, EventArgs.Empty);
 
         if (formatSettings is not null)
         {
-            Grid formatRow = new()
-            {
-                ColumnDefinitions = new ColumnDefinitionCollection 
-                { 
-                    new(18), 
-                    new(GridLength.Star), 
-                    new(GridLength.Auto) 
-                },
-                ColumnSpacing = 6
-            };
-
-            formatRow.Add(new SettingsIconView("formats") 
-            { 
-                WidthRequest = 14, 
-                HeightRequest = 14 
-            }, 0, 0);
-
-            Label formatLabel = Muted($"Форматы: {formatSettings.SummaryText}");
-            formatLabel.FontSize = 9;
-            formatLabel.LineBreakMode = LineBreakMode.TailTruncation;
-
-            formatRow.Add(formatLabel, 1, 0);
-
-            Label editHint = new() 
-            { 
-                Text = "Настроить", 
-                FontSize = 9, 
-                VerticalOptions = LayoutOptions.Center 
-            };
-
-            editHint.SetDynamicResource(Label.TextColorProperty, "Theme.Colors.Accent");
-            formatRow.Add(editHint, 2, 0);
-            formatRow.GestureRecognizers.Add(new TapGestureRecognizer
-            {
-                Command = new Command(formatSettings.RequestEdit)
-            });
-
-            formatSettings.SummaryChanged += value => formatLabel.Text = $"Форматы: {value}";
-
-            selectorContent.Children.Add(formatRow);
+            selector.FormatsEditRequested += (_, _) => formatSettings.RequestEdit();
+            formatSettings.SummaryChanged += value => selector.FormatSummary = $"Форматы: {value}";
         }
 
-        Border selector = new()
-        {
-            Padding = 12,
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 14 },
-            Content = selectorContent
-        };
-
-        SettingsVisuals.ApplySurface(selector, elevated: true);
-        row.GestureRecognizers.Add(new TapGestureRecognizer
-        {
-            Command = new Command(() => choose(this, EventArgs.Empty))
-        });
-
-        entry.TextChanged += (_, e) => fileName.Text = SourceDisplayName(e.NewTextValue) ?? "Нажмите, чтобы выбрать файл";
+        entry.TextChanged += (_, e) =>
+            selector.FileName = SourceDisplayName(e.NewTextValue) ?? "Нажмите, чтобы выбрать файл";
 
         return InfoCard(title, selector);
     }
@@ -1639,81 +1449,18 @@ public partial class AppearanceSettingsPage : ThemePage
 
     private View BuildTrimEditor()
     {
-        VerticalStackLayout editor = new() { Spacing = 10 };
-        Grid title = new() 
-        { 
-            ColumnDefinitions = new ColumnDefinitionCollection 
-            { 
-                new(GridLength.Star), 
-                new(GridLength.Auto) 
-            } 
-        };
-
-        title.Add(new HorizontalStackLayout
-        {
-            Spacing = 7,
-            Children = 
-            { 
-                new SettingsIconView("trim"), 
-                new Label 
-                { 
-                    Text = "Диапазон воспроизведения", 
-                    FontSize = 13, 
-                    FontAttributes = FontAttributes.Bold, 
-                    VerticalOptions = LayoutOptions.Center 
-                } 
-            }
-        }, 0, 0);
-
-        Label timelineLabel = new() 
-        { 
-            Text = "ТАЙМЛАЙН", 
-            FontSize = 9, 
-            CharacterSpacing = 1.2, 
-            VerticalOptions = LayoutOptions.Center 
-        };
-
-        SettingsVisuals.ApplyMuted(timelineLabel);
-
-        title.Add(timelineLabel, 1, 0);
-        editor.Children.Add(title);
-
         trimTimeline.StartSeconds = (float)videoStart.Value;
         trimTimeline.EndSeconds = (float)videoEnd.Value;
 
-        editor.Children.Add(trimTimeline);
-        editor.Children.Add(Muted("Перетащите маркеры начала и конца. Ноль в конце означает воспроизведение до конца."));
-
-        return InfoCard("Монтажный диапазон", editor);
+        return InfoCard("Монтажный диапазон", trimEditor);
     }
 
-    private View InfoCard(string title, View content)
-    {
-        VerticalStackLayout stack = new() { Spacing = 9 };
-
-        Label heading = new() 
-        { 
-            Text = title.ToUpperInvariant(), 
-            FontSize = 9, 
-            CharacterSpacing = 1.4 
-        };
-
-        SettingsVisuals.ApplyMuted(heading);
-        stack.Children.Add(heading);
-        stack.Children.Add(content);
-
-        Border card = new()
+    private static View InfoCard(string title, View content) =>
+        new SettingsInfoCard
         {
-            Padding = 14,
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 17 },
-            Content = stack
+            Title = title,
+            Body = content
         };
-
-        SettingsVisuals.ApplySurface(card);
-
-        return card;
-    }
 
     private static Label Muted(string text)
     {

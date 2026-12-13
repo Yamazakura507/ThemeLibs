@@ -4,47 +4,42 @@ using Theme.Controls.Maui.Enums;
 namespace Theme.Maui.Controls;
 
 /// <summary>
-/// A card with a title, a description and a <see cref="ThemeCheckBox"/>. The layout lives in <c>SettingsToggleCard.xaml</c>.
+/// Presents a themed toggle with a title and explanatory text; its visual tree and property bindings are defined in XAML.
 /// </summary>
 public partial class SettingsToggleCard : Border
 {
     /// <summary>
     /// Identifies the bindable property associated with Title.
     /// </summary>
-    public static readonly BindableProperty TitleProperty = BindableProperty.Create(
-        nameof(Title), typeof(string), typeof(SettingsToggleCard), string.Empty,
-        propertyChanged: static (bindable, _, value) => ((SettingsToggleCard)bindable).TitleLabel.Text = (string)value);
+    public static readonly BindableProperty TitleProperty =
+        BindableProperty.Create(nameof(Title), typeof(string), typeof(SettingsToggleCard), string.Empty);
 
     /// <summary>
     /// Identifies the bindable property associated with Description.
     /// </summary>
-    public static readonly BindableProperty DescriptionProperty = BindableProperty.Create(
-        nameof(Description), typeof(string), typeof(SettingsToggleCard), string.Empty,
-        propertyChanged: static (bindable, _, value) => ((SettingsToggleCard)bindable).DescriptionLabel.Text = (string)value);
+    public static readonly BindableProperty DescriptionProperty =
+        BindableProperty.Create(nameof(Description), typeof(string), typeof(SettingsToggleCard), string.Empty);
 
     /// <summary>
     /// Text next to the check box. It names the action ("Enable"), the card title already names the setting.
     /// </summary>
-    public static readonly BindableProperty ToggleTextProperty = BindableProperty.Create(
-        nameof(ToggleText), typeof(string), typeof(SettingsToggleCard), string.Empty,
-        propertyChanged: static (bindable, _, value) => ((SettingsToggleCard)bindable).Toggle.Text = (string)value);
+    public static readonly BindableProperty ToggleTextProperty =
+        BindableProperty.Create(nameof(ToggleText), typeof(string), typeof(SettingsToggleCard), string.Empty);
 
     /// <summary>
     /// Identifies the bindable property associated with IsChecked.
     /// </summary>
-    public static readonly BindableProperty IsCheckedProperty = BindableProperty.Create(
-        nameof(IsChecked), typeof(bool), typeof(SettingsToggleCard), false, BindingMode.TwoWay,
-        propertyChanged: static (bindable, _, value) => ((SettingsToggleCard)bindable).Toggle.IsChecked = (bool)value);
+    public static readonly BindableProperty IsCheckedProperty =
+        BindableProperty.Create(nameof(IsChecked), typeof(bool), typeof(SettingsToggleCard), false, BindingMode.TwoWay);
 
     /// <summary>
     /// Identifies the bindable property associated with Variant.
     /// </summary>
-    public static readonly BindableProperty VariantProperty = BindableProperty.Create(
-        nameof(Variant), typeof(ThemeControlVariant), typeof(SettingsToggleCard), ThemeControlVariant.Rounded,
-        propertyChanged: static (bindable, _, value) => ((SettingsToggleCard)bindable).Toggle.Variant = (ThemeControlVariant)value);
+    public static readonly BindableProperty VariantProperty =
+        BindableProperty.Create(nameof(Variant), typeof(ThemeControlVariant), typeof(SettingsToggleCard), ThemeControlVariant.Rounded);
 
     /// <summary>
-    /// Sets ings toggle card.
+    /// Initializes the settings toggle card and its XAML bindings.
     /// </summary>
     public SettingsToggleCard()
     {
@@ -52,7 +47,7 @@ public partial class SettingsToggleCard : Border
     }
 
     /// <summary>
-    /// Gets the title value.
+    /// Gets or sets the title displayed at the top of the setting card.
     /// </summary>
     public string Title
     {
@@ -61,7 +56,7 @@ public partial class SettingsToggleCard : Border
     }
 
     /// <summary>
-    /// Gets the description value.
+    /// Gets or sets the explanatory text displayed below the title.
     /// </summary>
     public string Description
     {
@@ -70,7 +65,7 @@ public partial class SettingsToggleCard : Border
     }
 
     /// <summary>
-    /// Gets the toggle text value.
+    /// Gets or sets the action label displayed next to the checkbox.
     /// </summary>
     public string ToggleText
     {
@@ -79,7 +74,7 @@ public partial class SettingsToggleCard : Border
     }
 
     /// <summary>
-    /// Gets the is checked value.
+    /// Gets or sets whether the setting is enabled.
     /// </summary>
     public bool IsChecked
     {
@@ -88,7 +83,7 @@ public partial class SettingsToggleCard : Border
     }
 
     /// <summary>
-    /// Gets the variant value.
+    /// Gets or sets the visual style applied to the embedded checkbox.
     /// </summary>
     public ThemeControlVariant Variant
     {

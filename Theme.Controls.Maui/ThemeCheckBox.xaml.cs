@@ -105,14 +105,10 @@ public sealed partial class ThemeCheckBox : ContentView
     {
         if (label is null) return;
 
-        label.Text = Text;
-
         SemanticProperties.SetDescription(this, string.IsNullOrWhiteSpace(Text)
             ? (IsChecked ? "Checked" : "Not checked")
             : $"{Text}: {(IsChecked ? "checked" : "not checked")}");
         SemanticProperties.SetHint(this, "Activate to change the checked state.");
-
-        mark.Text = IsChecked ? "✓" : string.Empty;
 
         Color accent = GetThemeColor("Theme.Colors.Accent", Color.FromArgb("#8B7CFF"));
         Color border = GetThemeColor("Theme.Colors.ControlBorder", accent);

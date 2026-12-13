@@ -1,11 +1,10 @@
-using Microsoft.Maui.Controls.Shapes;
 using Theme.Maui.Controls;
 using Theme.Maui.Services;
 
 namespace Theme.Maui.Pages.Settings;
 
 /// <summary>
-/// Provides storage settings page functionality.
+/// Manages the application's storage location, usage information, and storage guidance.
 /// </summary>
 public partial class StorageSettingsPage : ThemePage
 {
@@ -19,104 +18,41 @@ public partial class StorageSettingsPage : ThemePage
     /// </summary>
     protected override bool SuppressBackgroundAudioPlayback => true;
 
-    private string selectedTab = "folder";
-    private readonly Dictionary<string, Border> storageTabs = new(StringComparer.Ordinal);
+    /// <summary>
+    /// Identifies the selected storage settings section.
+    /// </summary>
+    public static readonly BindableProperty SelectedTabProperty =
+        BindableProperty.Create(nameof(SelectedTab), typeof(string), typeof(StorageSettingsPage), "folder");
 
     /// <summary>
-    /// Executes the storage settings page operation.
+    /// Gets the key of the currently selected storage settings section.
+    /// </summary>
+    public string SelectedTab
+    {
+        get => (string)GetValue(SelectedTabProperty);
+        private set => SetValue(SelectedTabProperty, value);
+    }
+
+    /// <summary>
+    /// Initializes the storage settings page, restores its selected tab, and loads storage information.
     /// </summary>
     public StorageSettingsPage()
     {
         InitializeComponent();
 
-        BrowseFolderButton.Content = new SettingsIconView( "folder", Color.FromArgb("#B8C6E2"))
-        {
-            WidthRequest = 20,
-            HeightRequest = 20,
-            HorizontalOptions = LayoutOptions.Center,
-            VerticalOptions = LayoutOptions.Center
-        };
-        #if !WINDOWS
-        BrowseFolderButton.IsVisible = false;
-        #endif
-
         LoadSavedTheme();
-        BuildTabs();
         RefreshInfo();
         SelectTab("folder");
     }
 
-    private void BuildTabs()
+    private void OnStorageTabSelected(object? sender, EventArgs e)
     {
-        if (storageTabs.Count == 0)
-        {
-            AddStorageTab("folder", "folder", "Расположение");
-            AddStorageTab("usage", "storage", "Использование");
-            AddStorageTab("info", "effects", "Справка");
-        }
-
-        UpdateTabSelection();
-    }
-
-    private void AddStorageTab(string key, string icon, string title)
-    {
-        Border tab = CreateTab(key, icon, title);
-
-        storageTabs.Add(key, tab);
-        StorageTabs.Children.Add(tab);
-    }
-
-    private void UpdateTabSelection()
-    {
-        foreach ((string key, Border tab) in storageTabs) SettingsVisuals.ApplySurface(tab, key == selectedTab);
-    }
-
-    private Border CreateTab(string key, string icon, string title)
-    {
-        bool selected = key == selectedTab;
-        Border border = new()
-        {
-            Padding = new Thickness(10, 8),
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 12 }
-        };
-
-        SettingsVisuals.ApplySurface(border, selected);
-
-        HorizontalStackLayout row = new() { Spacing = 6 };
-
-        row.Children.Add(new SettingsIconView(icon, Color.FromArgb("#B8C6E2")) 
-        { 
-            WidthRequest = 18, 
-            HeightRequest = 18 
-        });
-
-        Label titleLabel = new() 
-        { 
-            Text = title, 
-            FontSize = 10, 
-            VerticalOptions = LayoutOptions.Center 
-        };
-
-        SettingsVisuals.ApplyText(titleLabel);
-        row.Children.Add(titleLabel);
-
-        border.Content = row;
-
-        border.GestureRecognizers.Add(new TapGestureRecognizer { Command = new Command(() => SelectTab(key)) });
-
-        return border;
+        if (sender is SettingsTabItem tab) SelectTab(tab.Key);
     }
 
     private void SelectTab(string key)
     {
-        selectedTab = key;
-        FolderScroll.IsVisible = key == "folder";
-        UsageScroll.IsVisible = key == "usage";
-        InfoScroll.IsVisible = key == "info";
-
-        UpdateTabSelection();
-
+        SelectedTab = key;
         StatusLabel.Text = string.Empty;
 
         if (key == "usage") RefreshInfo();

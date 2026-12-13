@@ -3,7 +3,9 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:theme="clr-namespace:Theme.Maui.Pages;assembly=Theme.Maui"
+    xmlns:controls="clr-namespace:Theme.Maui.Controls;assembly=Theme.Maui"
     x:Class="Theme.Maui.Pages.Settings.StorageSettingsPage"
+    x:Name="Root"
     Title="Место хранения"
     ShowHeader="False">
     <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12" Padding="2,4">
@@ -12,10 +14,72 @@
             <Label Text="Расположение библиотеки и контроль использования пространства."
                    FontSize="11" TextColor="{DynamicResource Theme.Colors.Muted}" />
         </VerticalStackLayout>
-        <HorizontalStackLayout x:Name="StorageTabs" Grid.Row="1" Spacing="7" />
-        <Grid x:Name="ContentArea" Grid.Row="2">
-            <ScrollView x:Name="FolderScroll" IsVisible="True">
-                <Border x:Name="FolderCard" Padding="15" Background="{DynamicResource Theme.Brushes.Surface}"
+        <HorizontalStackLayout Grid.Row="1" Spacing="7">
+            <controls:SettingsTabItem
+                Key="folder"
+                Title="Расположение"
+                IconName="folder"
+                IconSize="18"
+                TitleFontSize="10"
+                ContentSpacing="6"
+                Padding="10,8"
+                Margin="0"
+                Selected="OnStorageTabSelected">
+                <controls:SettingsTabItem.Triggers>
+                    <DataTrigger TargetType="controls:SettingsTabItem"
+                                 Binding="{Binding SelectedTab, Source={x:Reference Root}}"
+                                 Value="folder">
+                        <Setter Property="IsSelected" Value="True" />
+                    </DataTrigger>
+                </controls:SettingsTabItem.Triggers>
+            </controls:SettingsTabItem>
+            <controls:SettingsTabItem
+                Key="usage"
+                Title="Использование"
+                IconName="storage"
+                IconSize="18"
+                TitleFontSize="10"
+                ContentSpacing="6"
+                Padding="10,8"
+                Margin="0"
+                Selected="OnStorageTabSelected">
+                <controls:SettingsTabItem.Triggers>
+                    <DataTrigger TargetType="controls:SettingsTabItem"
+                                 Binding="{Binding SelectedTab, Source={x:Reference Root}}"
+                                 Value="usage">
+                        <Setter Property="IsSelected" Value="True" />
+                    </DataTrigger>
+                </controls:SettingsTabItem.Triggers>
+            </controls:SettingsTabItem>
+            <controls:SettingsTabItem
+                Key="info"
+                Title="Справка"
+                IconName="effects"
+                IconSize="18"
+                TitleFontSize="10"
+                ContentSpacing="6"
+                Padding="10,8"
+                Margin="0"
+                Selected="OnStorageTabSelected">
+                <controls:SettingsTabItem.Triggers>
+                    <DataTrigger TargetType="controls:SettingsTabItem"
+                                 Binding="{Binding SelectedTab, Source={x:Reference Root}}"
+                                 Value="info">
+                        <Setter Property="IsSelected" Value="True" />
+                    </DataTrigger>
+                </controls:SettingsTabItem.Triggers>
+            </controls:SettingsTabItem>
+        </HorizontalStackLayout>
+        <Grid Grid.Row="2">
+            <ScrollView IsVisible="False">
+                <ScrollView.Triggers>
+                    <DataTrigger TargetType="ScrollView"
+                                 Binding="{Binding SelectedTab, Source={x:Reference Root}}"
+                                 Value="folder">
+                        <Setter Property="IsVisible" Value="True" />
+                    </DataTrigger>
+                </ScrollView.Triggers>
+                <Border Padding="15" Background="{DynamicResource Theme.Brushes.Surface}"
                         Stroke="{DynamicResource Theme.Colors.Border}" StrokeThickness="1"
                         StrokeShape="RoundRectangle 18">
                     <VerticalStackLayout Spacing="10">
@@ -26,7 +90,8 @@
                         <Grid ColumnDefinitions="*,44" ColumnSpacing="8">
                             <Entry x:Name="StoragePathEntry" Grid.Column="0"
                                    Placeholder="Полный путь к папке" />
-                            <Border x:Name="BrowseFolderButton" Grid.Column="1"
+                            <Border Grid.Column="1"
+                                    IsVisible="{OnPlatform WinUI=True, Default=False}"
                                     WidthRequest="44" HeightRequest="44"
                                     Padding="0" VerticalOptions="Center"
                                     Background="{DynamicResource Theme.Brushes.SurfaceElevated}"
@@ -34,6 +99,8 @@
                                     StrokeThickness="1"
                                     StrokeShape="RoundRectangle 12"
                                     SemanticProperties.Description="Выбрать папку хранения">
+                                <controls:SettingsIconView IconName="folder" IconColor="#B8C6E2"
+                                                            WidthRequest="20" HeightRequest="20" />
                                 <Border.GestureRecognizers>
                                     <TapGestureRecognizer Tapped="OnBrowseFolderTapped" />
                                 </Border.GestureRecognizers>
@@ -49,8 +116,15 @@
                 </Border>
             </ScrollView>
 
-            <ScrollView x:Name="UsageScroll" IsVisible="False">
-                <Border x:Name="UsageCard" Padding="15" Background="{DynamicResource Theme.Brushes.Surface}"
+            <ScrollView IsVisible="False">
+                <ScrollView.Triggers>
+                    <DataTrigger TargetType="ScrollView"
+                                 Binding="{Binding SelectedTab, Source={x:Reference Root}}"
+                                 Value="usage">
+                        <Setter Property="IsVisible" Value="True" />
+                    </DataTrigger>
+                </ScrollView.Triggers>
+                <Border Padding="15" Background="{DynamicResource Theme.Brushes.Surface}"
                         Stroke="{DynamicResource Theme.Colors.Border}" StrokeThickness="1"
                         StrokeShape="RoundRectangle 18">
                     <VerticalStackLayout Spacing="11">
@@ -71,8 +145,15 @@
                 </Border>
             </ScrollView>
 
-            <ScrollView x:Name="InfoScroll" IsVisible="False">
-                <Border x:Name="HelpCard" Padding="15" Background="{DynamicResource Theme.Brushes.Surface}"
+            <ScrollView IsVisible="False">
+                <ScrollView.Triggers>
+                    <DataTrigger TargetType="ScrollView"
+                                 Binding="{Binding SelectedTab, Source={x:Reference Root}}"
+                                 Value="info">
+                        <Setter Property="IsVisible" Value="True" />
+                    </DataTrigger>
+                </ScrollView.Triggers>
+                <Border Padding="15" Background="{DynamicResource Theme.Brushes.Surface}"
                         Stroke="{DynamicResource Theme.Colors.Border}" StrokeThickness="1"
                         StrokeShape="RoundRectangle 18">
                     <VerticalStackLayout Spacing="7">

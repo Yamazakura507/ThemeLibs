@@ -21,7 +21,7 @@ public partial class AudioVisualizerView : ContentView
     private TimeSpan position;
 
     /// <summary>
-    /// Executes the audio visualizer view operation.
+    /// Initializes the audio visualizer and its drawing surface.
     /// </summary>
     public AudioVisualizerView()
     {

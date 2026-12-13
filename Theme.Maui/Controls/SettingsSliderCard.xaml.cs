@@ -4,71 +4,56 @@ using Theme.Controls.Maui.Enums;
 namespace Theme.Maui.Controls;
 
 /// <summary>
-/// A card with a title, a range hint and a <see cref="ThemeSlider"/>. The layout lives in <c>SettingsSliderCard.xaml</c>.
+/// Presents a themed slider with a title and optional range hint; its visual tree and property bindings are defined in XAML.
 /// </summary>
 public partial class SettingsSliderCard : Border
 {
     /// <summary>
     /// Identifies the bindable property associated with Title.
     /// </summary>
-    public static readonly BindableProperty TitleProperty = BindableProperty.Create(
-        nameof(Title), typeof(string), typeof(SettingsSliderCard), string.Empty,
-        propertyChanged: static (bindable, _, value) =>
-        {
-            SettingsSliderCard card = (SettingsSliderCard)bindable;
-
-            card.TitleLabel.Text = (string)value;
-            
-            SemanticProperties.SetDescription(card.ValueSlider, (string)value);
-        });
+    public static readonly BindableProperty TitleProperty =
+        BindableProperty.Create(nameof(Title), typeof(string), typeof(SettingsSliderCard), string.Empty);
 
     /// <summary>
     /// Short description of the value range, for example <c>0–100 %</c>.
     /// </summary>
-    public static readonly BindableProperty RangeHintProperty = BindableProperty.Create(
-        nameof(RangeHint), typeof(string), typeof(SettingsSliderCard), string.Empty,
-        propertyChanged: static (bindable, _, value) => ((SettingsSliderCard)bindable).HintLabel.Text = (string)value);
+    public static readonly BindableProperty RangeHintProperty =
+        BindableProperty.Create(nameof(RangeHint), typeof(string), typeof(SettingsSliderCard), string.Empty);
 
     /// <summary>
     /// Identifies the bindable property associated with Minimum.
     /// </summary>
-    public static readonly BindableProperty MinimumProperty = BindableProperty.Create(
-        nameof(Minimum), typeof(double), typeof(SettingsSliderCard), 0d,
-        propertyChanged: static (bindable, _, _) => ((SettingsSliderCard)bindable).ApplyRange());
+    public static readonly BindableProperty MinimumProperty =
+        BindableProperty.Create(nameof(Minimum), typeof(double), typeof(SettingsSliderCard), 0d);
 
     /// <summary>
     /// Identifies the bindable property associated with Maximum.
     /// </summary>
-    public static readonly BindableProperty MaximumProperty = BindableProperty.Create(
-        nameof(Maximum), typeof(double), typeof(SettingsSliderCard), 1d,
-        propertyChanged: static (bindable, _, _) => ((SettingsSliderCard)bindable).ApplyRange());
+    public static readonly BindableProperty MaximumProperty =
+        BindableProperty.Create(nameof(Maximum), typeof(double), typeof(SettingsSliderCard), 1d);
 
     /// <summary>
     /// Identifies the bindable property associated with Value.
     /// </summary>
-    public static readonly BindableProperty ValueProperty = BindableProperty.Create(
-        nameof(Value), typeof(double), typeof(SettingsSliderCard), 0d, BindingMode.TwoWay,
-        propertyChanged: static (bindable, _, value) => ((SettingsSliderCard)bindable).ValueSlider.Value = (double)value);
+    public static readonly BindableProperty ValueProperty =
+        BindableProperty.Create(nameof(Value), typeof(double), typeof(SettingsSliderCard), 0d, BindingMode.TwoWay);
 
     /// <summary>
     /// Identifies the bindable property associated with Variant.
     /// </summary>
-    public static readonly BindableProperty VariantProperty = BindableProperty.Create(
-        nameof(Variant), typeof(ThemeControlVariant), typeof(SettingsSliderCard), ThemeControlVariant.Rounded,
-        propertyChanged: static (bindable, _, value) => ((SettingsSliderCard)bindable).ValueSlider.Variant = (ThemeControlVariant)value);
+    public static readonly BindableProperty VariantProperty =
+        BindableProperty.Create(nameof(Variant), typeof(ThemeControlVariant), typeof(SettingsSliderCard), ThemeControlVariant.Rounded);
 
     /// <summary>
-    /// Sets ings slider card.
+    /// Initializes the slider card and its XAML bindings.
     /// </summary>
     public SettingsSliderCard()
     {
         InitializeComponent();
-
-        ApplyRange();
     }
 
     /// <summary>
-    /// Gets the title value.
+    /// Gets or sets the title displayed above the slider.
     /// </summary>
     public string Title
     {
@@ -77,7 +62,7 @@ public partial class SettingsSliderCard : Border
     }
 
     /// <summary>
-    /// Gets the range hint value.
+    /// Gets or sets the short description of the selectable range.
     /// </summary>
     public string RangeHint
     {
@@ -86,7 +71,7 @@ public partial class SettingsSliderCard : Border
     }
 
     /// <summary>
-    /// Gets the minimum value.
+    /// Gets or sets the lower bound of the selectable slider range.
     /// </summary>
     public double Minimum
     {
@@ -95,7 +80,7 @@ public partial class SettingsSliderCard : Border
     }
 
     /// <summary>
-    /// Gets the maximum value.
+    /// Gets or sets the upper bound of the selectable slider range.
     /// </summary>
     public double Maximum
     {
@@ -104,7 +89,7 @@ public partial class SettingsSliderCard : Border
     }
 
     /// <summary>
-    /// Gets the value value.
+    /// Gets or sets the selected slider value.
     /// </summary>
     public double Value
     {
@@ -113,7 +98,7 @@ public partial class SettingsSliderCard : Border
     }
 
     /// <summary>
-    /// Gets the variant value.
+    /// Gets or sets the visual style applied to the embedded slider.
     /// </summary>
     public ThemeControlVariant Variant
     {
@@ -125,15 +110,6 @@ public partial class SettingsSliderCard : Border
     /// Raised whenever <see cref="Value"/> changes, whether by the user or from code.
     /// </summary>
     public event EventHandler<ValueChangedEventArgs>? ValueChanged;
-
-    private void ApplyRange()
-    {
-        if (ValueSlider is null) return;
-
-        ValueSlider.Minimum = Minimum;
-        ValueSlider.Maximum = Maximum;
-        ValueSlider.Value = Value;
-    }
 
     private void OnSliderValueChanged(object? sender, ValueChangedEventArgs e)
     {

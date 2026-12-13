@@ -34,9 +34,4 @@ internal static class SettingsVisuals
     /// Applies the theme accent text color resource to a label.
     /// </summary>
     public static void ApplyAccent(Label label) => label.SetDynamicResource(Label.TextColorProperty, "Theme.Colors.Accent");
-
-    /// <summary>
-    /// Applies the theme success text color resource to a label.
-    /// </summary>
-    public static void ApplySuccess(Label label) => label.SetDynamicResource(Label.TextColorProperty, "Theme.Colors.Success");
 }

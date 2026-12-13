@@ -1,7 +1,7 @@
 namespace Theme.Maui.Controls;
 
 /// <summary>
-/// Native video surface with loop, mute and trim-range controls.
+/// Hosts a platform video view with bindable source, mute, loop, playback, and trim-range settings.
 /// </summary>
 public sealed partial class ThemeVideoView : View
 {
@@ -53,7 +53,7 @@ public sealed partial class ThemeVideoView : View
         BindableProperty.Create(nameof(PositionSeconds), typeof(float), typeof(ThemeVideoView), 0f);
 
     /// <summary>
-    /// Gets the source value.
+    /// Gets or sets the local path or URI of the video media source.
     /// </summary>
     public string? Source 
     { 
@@ -62,7 +62,7 @@ public sealed partial class ThemeVideoView : View
     }
     
     /// <summary>
-    /// Gets the is muted value.
+    /// Gets or sets whether the video audio track is muted.
     /// </summary>
     public bool IsMuted 
     { 
@@ -71,7 +71,7 @@ public sealed partial class ThemeVideoView : View
     }
    
     /// <summary>
-    /// Gets the is looping value.
+    /// Gets or sets whether playback restarts after reaching the trim end.
     /// </summary>
     public bool IsLooping 
     { 
@@ -80,7 +80,7 @@ public sealed partial class ThemeVideoView : View
     }
     
     /// <summary>
-    /// Gets the is playing value.
+    /// Gets or sets whether the video should be playing.
     /// </summary>
     public bool IsPlaying 
     { 
@@ -89,7 +89,7 @@ public sealed partial class ThemeVideoView : View
     }
     
     /// <summary>
-    /// Gets the start time seconds value.
+    /// Gets or sets the start of the playback range, in seconds.
     /// </summary>
     public float StartTimeSeconds 
     { 
@@ -98,7 +98,7 @@ public sealed partial class ThemeVideoView : View
     }
     
     /// <summary>
-    /// Gets the end time seconds value.
+    /// Gets or sets the end of the playback range, in seconds; zero uses the media duration.
     /// </summary>
     public float EndTimeSeconds 
     { 

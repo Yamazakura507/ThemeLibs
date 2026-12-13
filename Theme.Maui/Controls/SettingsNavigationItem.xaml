@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Border
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:controls="clr-namespace:Theme.Maui.Controls"
+    x:Class="Theme.Maui.Controls.SettingsNavigationItem"
+    x:Name="Root"
+    WidthRequest="204"
+    HeightRequest="84"
+    HorizontalOptions="Center"
+    Padding="11,9"
+    StrokeThickness="1"
+    StrokeShape="RoundRectangle 14">
+    <Grid x:Name="HitTargetHost">
+        <Grid x:Name="LayoutGrid" ColumnDefinitions="36,*" ColumnSpacing="9"
+              HorizontalOptions="Fill">
+            <Border x:Name="IconHost"
+                    WidthRequest="34" HeightRequest="34" Padding="5"
+                    StrokeThickness="0" StrokeShape="RoundRectangle 11"
+                    HorizontalOptions="Start">
+                <controls:SettingsIconView
+                    IconName="{Binding IconName, Source={x:Reference Root}}"
+                    IconColor="#B8C6E2" />
+            </Border>
+            <VerticalStackLayout x:Name="TextContent" Grid.Column="1"
+                                 Spacing="2" VerticalOptions="Center">
+                <Label Text="{Binding Title, Source={x:Reference Root}}"
+                       FontSize="13" FontAttributes="Bold"
+                       MaxLines="1" LineBreakMode="TailTruncation" />
+                <Label Text="{Binding Description, Source={x:Reference Root}}"
+                       FontSize="9" MaxLines="2"
+                       LineBreakMode="WordWrap" VerticalOptions="Center" />
+            </VerticalStackLayout>
+        </Grid>
+        <Button
+            x:Name="HitTarget"
+            Text=""
+            AutomationId="{Binding Key, Source={x:Reference Root}}"
+            BackgroundColor="Transparent"
+            BorderColor="Transparent"
+            BorderWidth="0"
+            CornerRadius="0"
+            Padding="0"
+            HorizontalOptions="Fill"
+            VerticalOptions="Fill"
+            ZIndex="10"
+            Clicked="OnHitTargetClicked" />
+    </Grid>
+</Border>

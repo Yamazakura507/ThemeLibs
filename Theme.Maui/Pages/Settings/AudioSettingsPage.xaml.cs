@@ -10,7 +10,7 @@ using ThemeCoreLib.Models;
 namespace Theme.Maui.Pages.Settings;
 
 /// <summary>
-/// Provides audio settings page functionality.
+/// Manages audio sources, playback preview, artwork presentation, and spectrum visualizer settings.
 /// </summary>
 public partial class AudioSettingsPage : ThemePage
 {
@@ -89,7 +89,7 @@ public partial class AudioSettingsPage : ThemePage
     }
 
     /// <summary>
-    /// Executes the audio settings page operation.
+    /// Initializes audio source, visualizer, and artwork controls from the saved theme profile.
     /// </summary>
     public AudioSettingsPage()
     {
@@ -161,13 +161,6 @@ public partial class AudioSettingsPage : ThemePage
         artworkPlacement.SelectionChanged += _ => ApplySettings();
         VisualizerEnabledSwitch.Toggled += (_, _) => ApplySettings();
         EmbedArtworkSwitch.Toggled += (_, _) => ApplySettings();
-        ArtworkSizeSlider.ValueChanged += (_, _) => ApplySettings();
-        ArtworkOpacitySlider.ValueChanged += (_, _) => ApplySettings();
-        SensitivitySlider.ValueChanged += (_, _) => ApplySettings();
-        SmoothingSlider.ValueChanged += (_, _) => ApplySettings();
-        HeightSlider.ValueChanged += (_, _) => ApplySettings();
-        BarWidthSlider.ValueChanged += (_, _) => ApplySettings();
-        BandCountSlider.ValueChanged += (_, _) => ApplySettings();
 
         if (!string.IsNullOrWhiteSpace(localSourcePath) && File.Exists(localSourcePath))
         {
@@ -793,52 +786,5 @@ public partial class AudioSettingsPage : ThemePage
         && (uri.Host.Contains("youtube.com", StringComparison.OrdinalIgnoreCase) 
             || uri.Host.Contains("youtu.be", StringComparison.OrdinalIgnoreCase));
 
-    private void OnArtworkSizeChanged(object? sender, ValueChangedEventArgs e)
-    {
-        ArtworkSizeValue.Text = $"{e.NewValue:P0}";
-
-        ApplySettings();
-    }
-
-    private void OnArtworkOpacityChanged(object? sender, ValueChangedEventArgs e)
-    {
-        ArtworkOpacityValue.Text = $"{e.NewValue:P0}";
-
-        ApplySettings();
-    }
-
-    private void OnSensitivityChanged(object? sender, ValueChangedEventArgs e)
-    {
-        SensitivityValue.Text = $"{e.NewValue:0.0}×";
-
-        ApplySettings();
-    }
-
-    private void OnSmoothingChanged(object? sender, ValueChangedEventArgs e)
-    {
-        SmoothingValue.Text = $"{e.NewValue:P0}";
-
-        ApplySettings();
-    }
-
-    private void OnHeightChanged(object? sender, ValueChangedEventArgs e)
-    {
-        HeightValue.Text = $"{e.NewValue:P0}";
-
-        ApplySettings();
-    }
-
-    private void OnBarWidthChanged(object? sender, ValueChangedEventArgs e)
-    {
-        BarWidthValue.Text = $"{e.NewValue:P0}";
-
-        ApplySettings();
-    }
-
-    private void OnBandCountChanged(object? sender, ValueChangedEventArgs e)
-    {
-        BandCountValue.Text = $"{(int)Math.Round(e.NewValue)}";
-
-        ApplySettings();
-    }
+    private void OnVisualizerSliderChanged(object? sender, ValueChangedEventArgs e) => ApplySettings();
 }

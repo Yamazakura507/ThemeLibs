@@ -57,11 +57,12 @@ internal static class ThemeInterfaceSettingsApplier
                 button.SetDynamicResource(Button.BorderWidthProperty, "Theme.Metrics.ControlBorderThickness");
                 button.ApplyDepth(depthEnabled, depthStrength);
                 break;
+#pragma warning disable CS0618 // Keep styling legacy Frame instances supplied by consuming applications.
             case Frame frame:
                 frame.CornerRadius = (float)radius;
-
                 frame.ApplyDepth(depthEnabled, depthStrength);
                 break;
+#pragma warning restore CS0618
             case ThemeCheckBox checkBox:
                 checkBox.Variant = variant;
                 break;
