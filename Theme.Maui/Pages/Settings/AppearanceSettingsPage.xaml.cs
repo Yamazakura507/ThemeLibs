@@ -1396,6 +1396,7 @@ public partial class AppearanceSettingsPage : ThemePage
                 _ => "Однотонная" 
             },
             BackgroundKind = kind,
+            Source = null,
             BaseColor = selectedColor,
             Gradient = selectedGradient,
             Palette = selectedPalette

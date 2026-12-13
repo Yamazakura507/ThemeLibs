@@ -73,7 +73,7 @@ public sealed record ThemeProfile
     public ThemeBackgroundKind LastVideoKind { get; init; } = ThemeBackgroundKind.Video;
 
     /// <summary>
-    /// Last source selected for each file-backed background kind.
+    /// Source paths currently referenced by the active theme. Inactive mode sources are cleared on mode changes.
     /// </summary>
     public ThemeBackgroundSources BackgroundSources { get; init; } = new();
 

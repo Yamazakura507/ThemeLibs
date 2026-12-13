@@ -20,6 +20,7 @@ public sealed class ThemeSettingsStore
 
     private readonly object persistenceSync = new();
     private CancellationTokenSource? pendingPersistence;
+    private CancellationTokenSource? pendingStorageCleanup;
     private long persistenceVersion;
     private IDispatcherTimer? themeNotificationTimer;
     private ThemeProfile pendingNotification = ThemeProfile.Default;
@@ -50,10 +51,15 @@ public sealed class ThemeSettingsStore
     /// </summary>
     public event EventHandler<ThemeProfile>? ThemeChanged;
 
-    private ThemeSettingsStore() => CurrentTheme = Load();
+    private ThemeSettingsStore()
+    {
+        CurrentTheme = Load();
+
+        ScheduleStorageCleanup();
+    }
 
     /// <summary>
-    /// Normalizes and persists the supplied theme profile, optionally restoring the source associated with its background kind.
+    /// Normalizes and persists the supplied profile. Sources from inactive background modes are not retained.
     /// </summary>
     public void Save(ThemeProfile profile, bool restoreSourceForBackgroundSwitch = true)
     {
@@ -61,6 +67,7 @@ public sealed class ThemeSettingsStore
 
         SchedulePersistence(CurrentTheme);
         ScheduleThemeChanged();
+        ScheduleStorageCleanup();
     }
 
     /// <summary>
@@ -77,7 +84,11 @@ public sealed class ThemeSettingsStore
     /// <summary>
     /// Persists the latest previewed profile without broadcasting a duplicate theme change.
     /// </summary>
-    public void CommitPreview() => SchedulePersistence(CurrentTheme);
+    public void CommitPreview()
+    {
+        SchedulePersistence(CurrentTheme);
+        ScheduleStorageCleanup();
+    }
 
     private void ScheduleThemeChanged()
     {
@@ -121,7 +132,7 @@ public sealed class ThemeSettingsStore
         ThemeChanged?.Invoke(this, pendingNotification);
     }
 
-    private void SchedulePersistence(ThemeProfile profile)
+    private Task SchedulePersistence(ThemeProfile profile)
     {
         CancellationTokenSource request = new();
         CancellationTokenSource? previous;
@@ -140,7 +151,33 @@ public sealed class ThemeSettingsStore
         }
         catch (ObjectDisposedException) { }
 
-        _ = PersistLatestAsync(profile, request, version);
+        return PersistLatestAsync(profile, request, version);
+    }
+
+    private void PersistImmediately(ThemeProfile profile)
+    {
+        string json = JsonSerializer.Serialize(profile, JsonOptions);
+        CancellationTokenSource? previous = null;
+
+        try
+        {
+            lock (persistenceSync)
+            {
+                ++persistenceVersion;
+                previous = pendingPersistence;
+                pendingPersistence = null;
+
+                Preferences.Default.Set(ThemeKey, json);
+            }
+        }
+        finally
+        {
+            try
+            {
+                previous?.Cancel();
+            }
+            catch (ObjectDisposedException) { }
+        }
     }
 
     private async Task PersistLatestAsync(ThemeProfile profile, CancellationTokenSource request, long version)
@@ -158,9 +195,9 @@ public sealed class ThemeSettingsStore
             lock (persistenceSync)
             {
                 if (version != persistenceVersion || !ReferenceEquals(pendingPersistence, request)) return;
-            }
 
-            Preferences.Default.Set(ThemeKey, json);
+                Preferences.Default.Set(ThemeKey, json);
+            }
         }
         catch (OperationCanceledException)
         {
@@ -181,26 +218,191 @@ public sealed class ThemeSettingsStore
         }
     }
 
+    private void ScheduleStorageCleanup()
+    {
+        CancellationTokenSource request = new();
+        CancellationTokenSource? previous;
+
+        lock (persistenceSync)
+        {
+            previous = pendingStorageCleanup;
+            pendingStorageCleanup = request;
+        }
+
+        try
+        {
+            previous?.Cancel();
+        }
+        catch (ObjectDisposedException) { }
+
+        _ = CleanupUnusedStorageAsync(request);
+    }
+
+    private async Task CleanupUnusedStorageAsync(CancellationTokenSource request)
+    {
+        CancellationToken token = request.Token;
+
+        try
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(500), token).ConfigureAwait(false);
+
+            ThemeStorageService storage = ThemeStorageService.Shared;
+
+            const int maxAttempts = 16;
+
+            for (int attempt = 0; attempt < maxAttempts; attempt++)
+            {
+                token.ThrowIfCancellationRequested();
+
+                ThemeProfile snapshot = CurrentTheme;
+                IReadOnlyList<string> unusedFiles = storage.GetUnreferencedFiles(GetReferencedMediaPaths(snapshot));
+
+                if (unusedFiles.Count == 0) return;
+
+                bool deletionPending = false;
+
+                foreach (string path in unusedFiles)
+                {
+                    token.ThrowIfCancellationRequested();
+
+                    if (IsMediaPathReferenced(CurrentTheme, path)) continue;
+                    if (!storage.TryDeleteManagedFile(path)) deletionPending = true;
+                }
+
+                if (!deletionPending) return;
+
+                await Task.Delay(TimeSpan.FromMilliseconds(250), token).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // A newer profile change will run cleanup against the latest set of references.
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine($"Theme storage cleanup: {exception}");
+        }
+        finally
+        {
+            lock (persistenceSync)
+            {
+                if (ReferenceEquals(pendingStorageCleanup, request)) pendingStorageCleanup = null;
+            }
+
+            request.Dispose();
+        }
+    }
+
+    private static IEnumerable<string?> GetReferencedMediaPaths(ThemeProfile profile)
+    {
+        yield return profile.Source;
+
+        ThemeBackgroundSources sources = profile.BackgroundSources ?? new ThemeBackgroundSources();
+
+        yield return sources.Image;
+        yield return sources.Video;
+        yield return sources.YouTube;
+        yield return sources.Audio;
+        yield return sources.WallpaperEngine;
+    }
+
+    private static bool IsMediaPathReferenced(ThemeProfile profile, string candidate)
+    {
+        string fullCandidate;
+
+        try
+        {
+            fullCandidate = Path.GetFullPath(candidate);
+        }
+        catch (Exception exception) when (exception is ArgumentException or IOException or NotSupportedException)
+        {
+            return false;
+        }
+
+        foreach (string? source in GetReferencedMediaPaths(profile))
+        {
+            if (string.IsNullOrWhiteSpace(source)) continue;
+
+            try
+            {
+                if (StringComparer.OrdinalIgnoreCase.Equals(Path.GetFullPath(source), fullCandidate)) return true;
+            }
+            catch (Exception exception) when (exception is ArgumentException or IOException or NotSupportedException)
+            {
+                // URI sources and malformed paths are not local files in theme storage.
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Rewrites every persisted media path that was moved to a different storage root.
+    /// Changes are persisted before the caller removes the previous directory.
+    /// </summary>
+    public Task RemapStoragePathsAsync(IReadOnlyDictionary<string, string> movedFiles)
+    {
+        ArgumentNullException.ThrowIfNull(movedFiles);
+
+        if (movedFiles.Count == 0) return Task.CompletedTask;
+
+        string? Remap(string? source)
+        {
+            if (string.IsNullOrWhiteSpace(source)) return source;
+
+            try
+            {
+                return movedFiles.TryGetValue(Path.GetFullPath(source), out string? movedPath) ? movedPath : source;
+            }
+            catch (Exception exception) when (exception is ArgumentException or IOException or NotSupportedException)
+            {
+                return source;
+            }
+        }
+
+        ThemeProfile current = CurrentTheme;
+        ThemeBackgroundSources sources = current.BackgroundSources ?? new ThemeBackgroundSources();
+
+        ThemeProfile updated = current with
+        {
+            Source = Remap(current.Source),
+            BackgroundSources = sources with
+            {
+                Image = Remap(sources.Image),
+                Video = Remap(sources.Video),
+                YouTube = Remap(sources.YouTube),
+                Audio = Remap(sources.Audio),
+                WallpaperEngine = Remap(sources.WallpaperEngine)
+            }
+        };
+
+        CurrentTheme = PrepareProfile(updated, restoreSourceForBackgroundSwitch: false);
+
+        PersistImmediately(CurrentTheme);
+        ScheduleThemeChanged();
+        ScheduleStorageCleanup();
+
+        return Task.CompletedTask;
+    }
+
     private ThemeProfile PrepareProfile(ThemeProfile profile, bool restoreSourceForBackgroundSwitch)
     {
         ThemeProfile previous = CurrentTheme;
         ThemeProfile next = profile ?? ThemeProfile.Default;
+        bool backgroundKindChanged = previous.BackgroundKind != next.BackgroundKind;
 
-        if (previous.BackgroundKind is ThemeBackgroundKind.Video or ThemeBackgroundKind.YouTube)
-            next = next with { LastVideoKind = previous.BackgroundKind };
+        if (previous.BackgroundKind is ThemeBackgroundKind.Video or ThemeBackgroundKind.YouTube) next = next with { LastVideoKind = previous.BackgroundKind };
+        if (next.BackgroundKind is ThemeBackgroundKind.Video or ThemeBackgroundKind.YouTube) next = next with { LastVideoKind = next.BackgroundKind };
+        if (next.BackgroundKind is not (ThemeBackgroundKind.Image
+            or ThemeBackgroundKind.Video
+            or ThemeBackgroundKind.YouTube
+            or ThemeBackgroundKind.Audio
+            or ThemeBackgroundKind.WallpaperEngine)) next = next with { Source = null };
 
-        if (next.BackgroundKind is ThemeBackgroundKind.Video or ThemeBackgroundKind.YouTube)
-            next = next with { LastVideoKind = next.BackgroundKind };
+        ThemeBackgroundSources sources = 
+            backgroundKindChanged ? new () : next.BackgroundSources ?? previous.BackgroundSources ?? new ();
 
-        ThemeBackgroundSources sources = next.BackgroundSources ?? previous.BackgroundSources ?? new ThemeBackgroundSources();
-
-        if (restoreSourceForBackgroundSwitch) sources = sources.Set(previous.BackgroundKind, previous.Source);
-        if (restoreSourceForBackgroundSwitch
-            && previous.BackgroundKind != next.BackgroundKind
-            && string.Equals(next.Source, previous.Source, StringComparison.Ordinal))
-        {
-            next = next with { Source = sources.Get(next.BackgroundKind) };
-        }
+        if (!backgroundKindChanged && restoreSourceForBackgroundSwitch) sources = sources.Set(previous.BackgroundKind, previous.Source);
 
         sources = sources.Set(next.BackgroundKind, next.Source);
 
@@ -236,9 +438,33 @@ public sealed class ThemeSettingsStore
         {
             string? json = Preferences.Default.Get<string?>(ThemeKey, null);
 
-            return string.IsNullOrWhiteSpace(json)
+            ThemeProfile profile = string.IsNullOrWhiteSpace(json)
                 ? ThemeProfile.Default
                 : (JsonSerializer.Deserialize<ThemeProfile>(json, JsonOptions) ?? ThemeProfile.Default).Normalize();
+
+            try
+            {
+                ThemeStorageService.Shared.RegisterManagedFiles(GetReferencedMediaPaths(profile));
+            }
+            catch (Exception storageException)
+            {
+                Debug.WriteLine($"Theme storage profile migration: {storageException.Message}");
+            }
+
+            ThemeBackgroundSources sources = new();
+            string? activeSource = profile.BackgroundKind is ThemeBackgroundKind.Image
+                or ThemeBackgroundKind.Video
+                or ThemeBackgroundKind.YouTube
+                or ThemeBackgroundKind.Audio
+                or ThemeBackgroundKind.WallpaperEngine ? profile.Source ?? profile.BackgroundSources.Get(profile.BackgroundKind) : null;
+
+            if (!string.IsNullOrWhiteSpace(activeSource)) sources = sources.Set(profile.BackgroundKind, activeSource);
+
+            return (profile with
+            {
+                Source = activeSource,
+                BackgroundSources = sources
+            }).Normalize();
         }
         catch (Exception exception)
         {

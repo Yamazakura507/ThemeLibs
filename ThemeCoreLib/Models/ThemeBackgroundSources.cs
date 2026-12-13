@@ -3,7 +3,7 @@ using ThemeCoreLib.Enums;
 namespace ThemeCoreLib.Models;
 
 /// <summary>
-/// Remembers the last selected source for each file-backed background mode.
+/// Tracks source paths that are currently assigned to the active theme's media modes.
 /// </summary>
 public sealed record ThemeBackgroundSources
 {

@@ -69,13 +69,14 @@ public partial class StorageSettingsPage : ThemePage
         {
             await ThemeStorageService.Shared.SetRootAsync(StoragePathEntry.Text ?? string.Empty);
 
-            StatusLabel.Text = "Папка сохранена. Новые файлы будут импортироваться сюда.";
+            StatusLabel.Text = "Содержимое перенесено. Новые файлы будут импортироваться в новую папку.";
 
             RefreshInfo();
         }
         catch (Exception exception)
         {
             await DisplayAlertAsync("Не удалось выбрать папку", exception.Message, "Закрыть");
+            RefreshInfo();
         }
     }
 
@@ -118,13 +119,20 @@ public partial class StorageSettingsPage : ThemePage
         #endif
     }
 
-    private void OnResetFolderClicked(object? sender, EventArgs e)
+    private async void OnResetFolderClicked(object? sender, EventArgs e)
     {
-        ThemeStorageService.Shared.ResetToDefault();
+        try
+        {
+            await ThemeStorageService.Shared.ResetToDefaultAsync();
 
-        StatusLabel.Text = "Используется внутренняя папка приложения.";
-
-        RefreshInfo();
+            StatusLabel.Text = "Содержимое перенесено во внутреннюю папку приложения.";
+            RefreshInfo();
+        }
+        catch (Exception exception)
+        {
+            await DisplayAlertAsync("Не удалось перенести хранилище", exception.Message, "Закрыть");
+            RefreshInfo();
+        }
     }
 
     private void OnRefreshClicked(object? sender, EventArgs e)
