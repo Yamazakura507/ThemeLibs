@@ -13,14 +13,6 @@
     Background="{DynamicResource Theme.Brushes.Surface}"
     Stroke="{DynamicResource Theme.Colors.Border}"
     theme:ThemeShadow.IsEnabled="False">
-    <Border.Triggers>
-        <DataTrigger TargetType="Border"
-                     Binding="{Binding IsSelected, Source={x:Reference Root}}"
-                     Value="True">
-            <Setter Property="Background" Value="{DynamicResource Theme.Brushes.SurfaceSelected}" />
-            <Setter Property="Stroke" Value="{DynamicResource Theme.Colors.Accent}" />
-        </DataTrigger>
-    </Border.Triggers>
     <Border.GestureRecognizers>
         <TapGestureRecognizer Tapped="OnTapped" />
     </Border.GestureRecognizers>
@@ -37,31 +29,17 @@
             </DataTrigger>
         </StackLayout.Triggers>
         <controls:SettingsIconView
+            x:Name="TabIcon"
             IconName="{Binding IconName, Source={x:Reference Root}}"
             IconColor="#B8C6E2"
             WidthRequest="{Binding IconSize, Source={x:Reference Root}}"
-            HeightRequest="{Binding IconSize, Source={x:Reference Root}}">
-            <controls:SettingsIconView.Triggers>
-                <DataTrigger TargetType="controls:SettingsIconView"
-                             Binding="{Binding IsSelected, Source={x:Reference Root}}"
-                             Value="True">
-                    <Setter Property="IconColor" Value="{DynamicResource Theme.Colors.Accent}" />
-                </DataTrigger>
-            </controls:SettingsIconView.Triggers>
-        </controls:SettingsIconView>
+            HeightRequest="{Binding IconSize, Source={x:Reference Root}}" />
         <Label
+            x:Name="TabTitle"
             Text="{Binding Title, Source={x:Reference Root}}"
             FontSize="{Binding TitleFontSize, Source={x:Reference Root}}"
             HorizontalTextAlignment="{Binding TitleAlignment, Source={x:Reference Root}}"
             VerticalTextAlignment="Center"
-            TextColor="{DynamicResource Theme.Colors.Text}">
-            <Label.Triggers>
-                <DataTrigger TargetType="Label"
-                             Binding="{Binding IsSelected, Source={x:Reference Root}}"
-                             Value="True">
-                    <Setter Property="TextColor" Value="{DynamicResource Theme.Colors.Accent}" />
-                </DataTrigger>
-            </Label.Triggers>
-        </Label>
+            TextColor="{DynamicResource Theme.Colors.Text}" />
     </StackLayout>
 </Border>

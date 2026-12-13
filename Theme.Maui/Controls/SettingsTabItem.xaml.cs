@@ -27,7 +27,7 @@ public sealed partial class SettingsTabItem : Border
     /// Identifies the <see cref="IsSelected"/> bindable property.
     /// </summary>
     public static readonly BindableProperty IsSelectedProperty =
-        BindableProperty.Create(nameof(IsSelected), typeof(bool), typeof(SettingsTabItem), false);
+        BindableProperty.Create(nameof(IsSelected), typeof(bool), typeof(SettingsTabItem), false, propertyChanged: OnIsSelectedChanged);
 
     /// <summary>
     /// Identifies the <see cref="ContentOrientation"/> bindable property.
@@ -68,6 +68,7 @@ public sealed partial class SettingsTabItem : Border
 
         SemanticProperties.SetHint(this, "Открыть раздел настроек");
         UpdateAccessibilityDescription();
+        UpdateSelectionResources();
     }
 
     /// <summary>
@@ -155,6 +156,32 @@ public sealed partial class SettingsTabItem : Border
     /// Occurs when the user activates the tab.
     /// </summary>
     public event EventHandler? Selected;
+
+    private static void OnIsSelectedChanged(BindableObject bindable, object oldValue, object newValue) =>
+        ((SettingsTabItem)bindable).UpdateSelectionResources();
+
+    private void UpdateSelectionResources()
+    {
+        if (TabIcon is null || TabTitle is null) return;
+
+        if (IsSelected)
+        {
+            SetDynamicResource(BackgroundProperty, "Theme.Brushes.SurfaceSelected");
+            SetDynamicResource(StrokeProperty, "Theme.Colors.Accent");
+            TabIcon.SetDynamicResource(SettingsIconView.IconColorProperty, "Theme.Colors.Accent");
+            TabTitle.SetDynamicResource(Label.TextColorProperty, "Theme.Colors.Accent");
+
+            return;
+        }
+
+        SetDynamicResource(BackgroundProperty, "Theme.Brushes.Surface");
+        SetDynamicResource(StrokeProperty, "Theme.Colors.Border");
+        TabIcon.RemoveDynamicResource(SettingsIconView.IconColorProperty);
+
+        TabIcon.IconColor = Color.FromArgb("#B8C6E2");
+
+        TabTitle.SetDynamicResource(Label.TextColorProperty, "Theme.Colors.Text");
+    }
 
     private static void OnMetadataChanged(BindableObject bindable, object oldValue, object newValue) =>
         ((SettingsTabItem)bindable).UpdateAccessibilityDescription();
