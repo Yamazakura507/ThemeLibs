@@ -3,9 +3,42 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:theme="clr-namespace:Theme.Maui.Pages;assembly=Theme.Maui"
+    xmlns:controls="clr-namespace:Theme.Maui.Controls;assembly=Theme.Maui"
     x:Class="Theme.Maui.Pages.Settings.EffectsSettingsPage"
     Title="Эффекты"
     ShowHeader="False">
+    <theme:ThemePage.Resources>
+        <ResourceDictionary>
+            <DataTemplate x:Key="EffectCardTemplate">
+                <controls:EffectOptionCard
+                    IconName="{Binding IconName}"
+                    Title="{Binding Title}"
+                    IsEffectEnabled="{Binding IsEffectEnabled}"
+                    IsSelected="{Binding IsSelected}"
+                    AutomationId="{Binding AutomationId}"
+                    Selected="OnEffectCardSelected" />
+            </DataTemplate>
+
+            <DataTemplate x:Key="EffectTabTemplate">
+                <controls:SettingsTabItem
+                    Key="{Binding Key}"
+                    Title="{Binding Title}"
+                    IconName="{Binding IconName}"
+                    IsSelected="{Binding IsSelected}"
+                    ContentOrientation="Vertical"
+                    ContentSpacing="4"
+                    IconSize="19"
+                    TitleFontSize="9"
+                    TitleAlignment="Center"
+                    Padding="9,8"
+                    Margin="0,0,6,6"
+                    StrokeShape="RoundRectangle 12"
+                    AutomationId="{Binding AutomationId}"
+                    Selected="OnEffectTabSelected" />
+            </DataTemplate>
+        </ResourceDictionary>
+    </theme:ThemePage.Resources>
+
     <ScrollView VerticalScrollBarVisibility="Never">
         <VerticalStackLayout
             x:Name="PageContent"
@@ -30,7 +63,13 @@
                 CharacterSpacing="1.5"
                 FontAttributes="Bold"
                 TextColor="{DynamicResource Theme.Colors.Muted}" />
-            <ContentView x:Name="OverlayControlHost" />
+            <controls:SettingsValueSlider
+                x:Name="OverlayControl"
+                Title="Интенсивность затемнения"
+                Minimum="0"
+                Maximum="0.8"
+                ValueFormat="P0"
+                ValueChanged="OnOverlayOpacityChanged" />
 
             <Label
                 Text="СЛОИ ФОНА"
@@ -38,7 +77,16 @@
                 CharacterSpacing="1.5"
                 FontAttributes="Bold"
                 TextColor="{DynamicResource Theme.Colors.Muted}" />
-            <ContentView x:Name="BackgroundGridHost" />
+            <FlexLayout
+                x:Name="BackgroundGridHost"
+                Direction="Row"
+                Wrap="Wrap"
+                JustifyContent="Start"
+                AlignItems="Start"
+                AlignContent="Start"
+                MaximumWidthRequest="900"
+                HorizontalOptions="Center"
+                BindableLayout.ItemTemplate="{StaticResource EffectCardTemplate}" />
 
             <Label
                 Text="НАСТРОЙКИ ЭФФЕКТА"
@@ -46,7 +94,13 @@
                 CharacterSpacing="1.5"
                 FontAttributes="Bold"
                 TextColor="{DynamicResource Theme.Colors.Muted}" />
-            <ContentView x:Name="BackgroundTabsHost" />
+            <FlexLayout
+                x:Name="BackgroundTabsHost"
+                Direction="Row"
+                Wrap="Wrap"
+                JustifyContent="Start"
+                AlignItems="Start"
+                BindableLayout.ItemTemplate="{StaticResource EffectTabTemplate}" />
             <ContentView x:Name="BackgroundSettingsHost" />
 
             <VerticalStackLayout
@@ -63,8 +117,23 @@
                     Text="Для градиента можно выбрать только один динамический эффект. Выбор другого автоматически заменит текущий."
                     FontSize="11"
                     TextColor="{DynamicResource Theme.Colors.Muted}" />
-                <ContentView x:Name="GradientGridHost" />
-                <ContentView x:Name="GradientTabsHost" />
+                <FlexLayout
+                    x:Name="GradientGridHost"
+                    Direction="Row"
+                    Wrap="Wrap"
+                    JustifyContent="Start"
+                    AlignItems="Start"
+                    AlignContent="Start"
+                    MaximumWidthRequest="900"
+                    HorizontalOptions="Center"
+                    BindableLayout.ItemTemplate="{StaticResource EffectCardTemplate}" />
+                <FlexLayout
+                    x:Name="GradientTabsHost"
+                    Direction="Row"
+                    Wrap="Wrap"
+                    JustifyContent="Start"
+                    AlignItems="Start"
+                    BindableLayout.ItemTemplate="{StaticResource EffectTabTemplate}" />
                 <ContentView x:Name="GradientSettingsHost" />
             </VerticalStackLayout>
         </VerticalStackLayout>

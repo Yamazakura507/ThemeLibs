@@ -3,9 +3,72 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:theme="clr-namespace:Theme.Maui.Pages;assembly=Theme.Maui"
+    xmlns:controls="clr-namespace:Theme.Maui.Controls;assembly=Theme.Maui"
+    xmlns:models="clr-namespace:Theme.Maui.Models;assembly=Theme.Maui"
     x:Class="Theme.Maui.Pages.Settings.AppearanceSettingsPage"
     Title="Внешний вид"
     ShowHeader="False">
+    <theme:ThemePage.Resources>
+        <ResourceDictionary>
+            <DataTemplate x:Key="SettingsTabTemplate">
+                <controls:SettingsTabItem
+                    Key="{Binding Key}"
+                    Title="{Binding Title}"
+                    IconName="{Binding Icon}"
+                    IsSelected="{Binding IsSelected}"
+                    Selected="OnSettingsTabItemSelected" />
+            </DataTemplate>
+
+            <DataTemplate x:Key="WallpaperCardTemplate">
+                <Border
+                    WidthRequest="230"
+                    Margin="5"
+                    HorizontalOptions="Start"
+                    VerticalOptions="Start"
+                    Padding="0"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 16"
+                    Background="{DynamicResource Theme.Brushes.Surface}"
+                    Stroke="{DynamicResource Theme.Colors.Border}"
+                    models:ThemeShadow.IsEnabled="False">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnWallpaperCardTapped" />
+                    </Border.GestureRecognizers>
+                    <VerticalStackLayout Spacing="0">
+                        <Grid HeightRequest="148"
+                              HorizontalOptions="Fill"
+                              VerticalOptions="Start">
+                            <Image
+                                Source="{Binding Preview}"
+                                Aspect="AspectFill"
+                                IsAnimationPlaying="False"
+                                HorizontalOptions="Fill"
+                                VerticalOptions="Fill" />
+                        </Grid>
+                        <VerticalStackLayout Spacing="6"
+                                             Padding="9,8,9,10">
+                            <Label
+                                Text="{Binding Name}"
+                                FontSize="12"
+                                FontAttributes="Bold"
+                                LineBreakMode="TailTruncation"
+                                MaxLines="1"
+                                VerticalOptions="Center"
+                                TextColor="{DynamicResource Theme.Colors.Text}" />
+                            <Label
+                                Text="{Binding KindLabel}"
+                                FontSize="8"
+                                CharacterSpacing="0.6"
+                                MaxLines="1"
+                                VerticalOptions="Center"
+                                TextColor="{DynamicResource Theme.Colors.Muted}" />
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+            </DataTemplate>
+        </ResourceDictionary>
+    </theme:ThemePage.Resources>
+
     <Grid x:Name="PageRoot"
           Padding="2,4"
           RowDefinitions="Auto,Auto,Auto,*,Auto"
@@ -32,7 +95,39 @@
                                Spacing="7"
                                VerticalOptions="Center"
                                MaximumWidthRequest="900"
-                               HorizontalOptions="Center" />
+                               HorizontalOptions="Center"
+                               IsVisible="False">
+            <Label x:Name="interfaceModeCaption"
+                   Text="ФОРМИРОВАНИЕ ИНТЕРФЕЙСА"
+                   FontSize="9"
+                   CharacterSpacing="1.1"
+                   TextColor="{DynamicResource Theme.Colors.Muted}"
+                   VerticalOptions="Center" />
+            <Border x:Name="solidInterfaceModeChoice"
+                    Padding="10,6"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 11">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnSolidInterfaceModeTapped" />
+                </Border.GestureRecognizers>
+                <Label Text="Одноцветный"
+                       FontSize="10"
+                       FontAttributes="Bold"
+                       TextColor="{DynamicResource Theme.Colors.Text}" />
+            </Border>
+            <Border x:Name="gradientInterfaceModeChoice"
+                    Padding="10,6"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 11">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnGradientInterfaceModeTapped" />
+                </Border.GestureRecognizers>
+                <Label Text="Градиентный"
+                       FontSize="10"
+                       FontAttributes="Bold"
+                       TextColor="{DynamicResource Theme.Colors.Text}" />
+            </Border>
+        </HorizontalStackLayout>
 
         <ScrollView Grid.Row="3"
                     VerticalScrollBarVisibility="Never"

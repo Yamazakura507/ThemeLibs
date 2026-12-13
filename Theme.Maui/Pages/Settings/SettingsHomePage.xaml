@@ -3,9 +3,24 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:theme="clr-namespace:Theme.Maui.Pages;assembly=Theme.Maui"
+    xmlns:controls="clr-namespace:Theme.Maui.Controls;assembly=Theme.Maui"
     x:Class="Theme.Maui.Pages.Settings.SettingsHomePage"
     Title="Настройки"
     ShowHeader="False">
+    <theme:ThemePage.Resources>
+        <ResourceDictionary>
+            <DataTemplate x:Key="NavigationItemTemplate">
+                <controls:SettingsNavigationItem
+                    Key="{Binding Key}"
+                    IconName="{Binding Icon}"
+                    Title="{Binding Title}"
+                    Description="{Binding Description}"
+                    AutomationId="{Binding AutomationId}"
+                    Selected="OnNavigationItemSelected" />
+            </DataTemplate>
+        </ResourceDictionary>
+    </theme:ThemePage.Resources>
+
     <Grid x:Name="Workspace" ColumnDefinitions="232,*" ColumnSpacing="16"
           Padding="0" RowDefinitions="*">
         <Border x:Name="NavigationPanel" Grid.Column="0" Padding="12,16"

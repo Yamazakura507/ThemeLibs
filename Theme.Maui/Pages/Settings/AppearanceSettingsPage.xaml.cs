@@ -4,6 +4,7 @@ using ColorPicker.Maui.Enums;
 using IKP.ThemeLibs.ColorPicker.Controls;
 using Microsoft.Maui.Controls.Shapes;
 using Microsoft.Maui.Layouts;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using Switch = Microsoft.Maui.Controls.Switch;
 using System.Text.RegularExpressions;
@@ -69,8 +70,6 @@ public partial class AppearanceSettingsPage : ThemePage
 
     private VideoTrimTimelineView trimTimeline => trimEditor.Timeline;
     private readonly Switch muteVideo = new() { IsToggled = true };
-    private Border? solidInterfaceModeChoice;
-    private Border? gradientInterfaceModeChoice;
     private readonly FlexLayout videoModeTabs = new()
     {
         Direction = FlexDirection.Row, 
@@ -93,6 +92,7 @@ public partial class AppearanceSettingsPage : ThemePage
         IsPlaying = true 
     };
     private readonly List<WallpaperEngineItem> wallpapers = [];
+    private readonly ObservableCollection<WallpaperCardItem> visibleWallpaperCards = [];
     private readonly HashSet<string> wallpaperCardSources = new(StringComparer.OrdinalIgnoreCase);
     private readonly MediaFramingEditorView wallpaperFraming = new();
     private readonly Image wallpaperFramingPreview = new() { Aspect = Aspect.AspectFill };
@@ -204,7 +204,6 @@ public partial class AppearanceSettingsPage : ThemePage
         videoFraming.TransformChanged += (scale, x, y, final) => ApplyFraming(ThemeBackgroundKind.Video, scale, x, y, final);
         youtubeFraming.TransformChanged += (scale, x, y, final) => ApplyFraming(ThemeBackgroundKind.YouTube, scale, x, y, final);
         wallpaperFraming.TransformChanged += (scale, x, y, final) => ApplyFraming(ThemeBackgroundKind.WallpaperEngine, scale, x, y, final);
-
         imageSource.TextChanged += (_, _) => UpdateImagePreview();
         videoSource.TextChanged += (_, _) => UpdateVideoPreview();
         youtubeSource.TextChanged += (_, _) =>
@@ -327,29 +326,38 @@ public partial class AppearanceSettingsPage : ThemePage
     /// </summary>
     private void BuildLayout()
     {
-        foreach (var tab in GetTabs()) tabStrip.Children.Add(CreateTab(tab.Key, tab.Title, tab.Icon));
+        BindableLayout.SetItemTemplate(tabStrip, (DataTemplate)Resources["SettingsTabTemplate"]);
+        BindableLayout.SetItemsSource(tabStrip, GetTabs().ToArray());
     }
 
-    private IEnumerable<(string Key, string Title, string Icon, ThemeBackgroundKind Kind)> GetTabs()
+    private IEnumerable<AppearanceTabItem> GetTabs()
     {
-        foreach (var tab in BaseTabs) yield return tab;
+        foreach (var tab in BaseTabs) yield return new AppearanceTabItem(tab.Key, tab.Title, tab.Icon, tab.Kind, tab.Key == selectedTab);
 
-        if (WallpaperEngineService.IsInstalled()) yield return ("wallpaper", "Wallpaper Engine", "wallpaper", ThemeBackgroundKind.WallpaperEngine);
+        if (WallpaperEngineService.IsInstalled()) yield return new AppearanceTabItem("wallpaper", "Wallpaper Engine", "wallpaper", ThemeBackgroundKind.WallpaperEngine, selectedTab == "wallpaper");
     }
 
-    private SettingsTabItem CreateTab(string key, string title, string icon)
+    private void OnSettingsTabItemSelected(object? sender, EventArgs e)
     {
-        SettingsTabItem item = new()
+        if (sender is not SettingsTabItem tab) return;
+        if (tab.Key is "local" or "youtube")
         {
-            Key = key,
-            Title = title,
-            IconName = icon,
-            IsSelected = key == selectedTab
-        };
+            SelectVideoMode(tab.Key);
 
-        item.Selected += (_, _) => Dispatcher.Dispatch(() => SelectTabSafely(key));
+            return;
+        }
 
-        return item;
+        Dispatcher.Dispatch(() => SelectTabSafely(tab.Key));
+    }
+
+    private void OnSolidInterfaceModeTapped(object? sender, TappedEventArgs e) => ApplyInterfaceMode(ThemeInterfaceColorMode.Solid);
+
+    private void OnGradientInterfaceModeTapped(object? sender, TappedEventArgs e) => ApplyInterfaceMode(ThemeInterfaceColorMode.Gradient);
+
+    private void ApplyInterfaceMode(ThemeInterfaceColorMode mode)
+    {
+        ApplyProfile(ThemeSettingsStore.Shared.CurrentTheme with { InterfaceColorMode = mode });
+        UpdateInterfaceModeSelector();
     }
 
     private void RefreshStoredProfileState()
@@ -502,24 +510,8 @@ public partial class AppearanceSettingsPage : ThemePage
 
     private void BuildInterfaceModeSelector()
     {
-        Label caption = Muted("ФОРМИРОВАНИЕ ИНТЕРФЕЙСА");
-        caption.FontSize = 9;
-        caption.CharacterSpacing = 1.1;
-        ThemeInterfaceColorMode mode = ThemeSettingsStore.Shared.CurrentTheme.InterfaceColorMode;
-        solidInterfaceModeChoice = CreateInterfaceModeChoice(
-            ThemeInterfaceColorMode.Solid,
-            "Одноцветный",
-            mode == ThemeInterfaceColorMode.Solid);
-        gradientInterfaceModeChoice = CreateInterfaceModeChoice(
-            ThemeInterfaceColorMode.Gradient,
-            "Градиентный",
-            mode == ThemeInterfaceColorMode.Gradient);
-
-        interfaceModeSelector.Children.Add(caption);
-        interfaceModeSelector.Children.Add(solidInterfaceModeChoice);
-        interfaceModeSelector.Children.Add(gradientInterfaceModeChoice);
-
         interfaceModeSelector.IsVisible = false;
+        UpdateInterfaceModeSelector();
     }
 
     private void UpdateInterfaceModeSelector()
@@ -533,40 +525,6 @@ public partial class AppearanceSettingsPage : ThemePage
 
         if (solidInterfaceModeChoice is not null) SettingsVisuals.ApplySurface(solidInterfaceModeChoice, mode == ThemeInterfaceColorMode.Solid);
         if (gradientInterfaceModeChoice is not null) SettingsVisuals.ApplySurface(gradientInterfaceModeChoice, mode == ThemeInterfaceColorMode.Gradient);
-    }
-
-    private Border CreateInterfaceModeChoice(ThemeInterfaceColorMode mode, string title, bool selected)
-    {
-        Border choice = new()
-        {
-            Padding = new Thickness(10, 6),
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 11 }
-        };
-
-        SettingsVisuals.ApplySurface(choice, selected);
-
-        Label label = new() 
-        { 
-            Text = title, 
-            FontSize = 10, 
-            FontAttributes = FontAttributes.Bold 
-        };
-
-        SettingsVisuals.ApplyText(label);
-
-        choice.Content = label;
-
-        choice.GestureRecognizers.Add(new TapGestureRecognizer
-        {
-            Command = new Command(() =>
-            {
-                ApplyProfile(ThemeSettingsStore.Shared.CurrentTheme with { InterfaceColorMode = mode });
-                UpdateInterfaceModeSelector();
-            })
-        });
-
-        return choice;
     }
 
     private View BuildTabContent(string key)
@@ -685,64 +643,11 @@ public partial class AppearanceSettingsPage : ThemePage
         imageEditorSettings.Children.Add(InfoCard("РЕЖИМ ЗАПОЛНЕНИЯ", fillPicker));
         settings.Children.Add(imageEditorSettings);
 
-        Grid layout = new()
+        return new ResponsiveSettingsEditorLayout
         {
-            RowDefinitions = new RowDefinitionCollection
-            {
-                new(GridLength.Auto),
-                new(GridLength.Auto)
-            },
-            ColumnDefinitions = new ColumnDefinitionCollection
-            {
-                new(new GridLength(1.15, GridUnitType.Star)),
-                new(new GridLength(0.95, GridUnitType.Star))
-            },
-            ColumnSpacing = 16,
-            RowSpacing = 12,
-            MaximumWidthRequest = 1240,
-            HorizontalOptions = LayoutOptions.Center
+            PreviewContent = previewColumn,
+            SettingsContent = settings
         };
-
-        layout.Add(previewColumn, 0, 0);
-        layout.Add(settings, 1, 0);
-
-        bool compact = false;
-
-        layout.SizeChanged += (_, _) =>
-        {
-            bool nextCompact = layout.Width < 860;
-
-            if (compact == nextCompact) return;
-
-            compact = nextCompact;
-
-            if (compact)
-            {
-                layout.ColumnDefinitions[0].Width = GridLength.Star;
-                layout.ColumnDefinitions[1].Width = new GridLength(0);
-                layout.RowDefinitions[0].Height = GridLength.Auto;
-                layout.RowDefinitions[1].Height = GridLength.Auto;
-
-                Grid.SetRow(previewColumn, 0);
-                Grid.SetColumn(previewColumn, 0);
-                Grid.SetRow(settings, 1);
-                Grid.SetColumn(settings, 0);
-            }
-            else
-            {
-                layout.ColumnDefinitions[0].Width = new GridLength(1.15, GridUnitType.Star);
-                layout.ColumnDefinitions[1].Width = new GridLength(0.95, GridUnitType.Star);
-                layout.RowDefinitions[0].Height = GridLength.Auto;
-                layout.RowDefinitions[1].Height = new GridLength(0);
-
-                Grid.SetRow(previewColumn, 0);
-                Grid.SetColumn(previewColumn, 0);
-                Grid.SetRow(settings, 0);
-                Grid.SetColumn(settings, 1);
-            }
-        };
-
-        return layout;
     }
 
     private static Aspect GetImageAspect(string mode) => mode switch
@@ -756,11 +661,13 @@ public partial class AppearanceSettingsPage : ThemePage
     {
         VerticalStackLayout stack = new() { Spacing = 12 };
 
-        if (videoModeTabs.Children.Count == 0)
-        {
-            videoModeTabs.Children.Add(CreateModeTab("local", "Локальное", "video"));
-            videoModeTabs.Children.Add(CreateModeTab("youtube", "YouTube", "youtube"));
-        }
+        BindableLayout.SetItemTemplate(videoModeTabs, (DataTemplate)Resources["SettingsTabTemplate"]);
+        BindableLayout.SetItemsSource(videoModeTabs,
+            new[]
+            {
+                new AppearanceTabItem("local", "Локальное", "video", ThemeBackgroundKind.Video, videoMode == "local"),
+                new AppearanceTabItem("youtube", "YouTube", "youtube", ThemeBackgroundKind.YouTube, videoMode == "youtube")
+            });
 
         VerticalStackLayout local = new() 
         { 
@@ -841,21 +748,6 @@ public partial class AppearanceSettingsPage : ThemePage
         return stack;
     }
 
-    private SettingsTabItem CreateModeTab(string key, string title, string icon)
-    {
-        SettingsTabItem tab = new()
-        {
-            Key = key,
-            Title = title,
-            IconName = icon,
-            IsSelected = videoMode == key
-        };
-
-        tab.Selected += (_, _) => SelectVideoMode(key);
-
-        return tab;
-    }
-
     private void SelectVideoMode(string key)
     {
         videoMode = key;
@@ -906,14 +798,22 @@ public partial class AppearanceSettingsPage : ThemePage
         string wallpaperFormats =
             $"Изображения: {string.Join(" · ", loadedProfile.ImageExtensions)}    Видео: {string.Join(" · ", loadedProfile.VideoExtensions)}";
         
-        stack.Children.Add(BuildImportTile(
-            "Добавить файл Wallpaper Engine",
-            "Импортировать видео или изображение с устройства",
-            async (_, _) => await ChooseWallpaperFileAsync(),
-            wallpaperFormats));
+        SettingsSourceSelector importTile = new()
+        {
+            FileIcon = "add_media.png",
+            FileName = "Добавить файл Wallpaper Engine",
+            Description = "Импортировать видео или изображение с устройства",
+            ShowFormatSummary = true,
+            FormatSummary = wallpaperFormats
+        };
+        importTile.ChooseRequested += async (_, _) => await ChooseWallpaperFileAsync();
+
+        stack.Children.Add(importTile);
 
         wallpaperFraming.PreviewHeight = 260;
+
         wallpaperFraming.SetPreview(wallpaperFramingPreview);
+
         wallpaperEditor = new VerticalStackLayout
         {
             Spacing = 12,
@@ -956,6 +856,8 @@ public partial class AppearanceSettingsPage : ThemePage
             HorizontalOptions = LayoutOptions.Fill
         };
 
+        BindableLayout.SetItemTemplate(wallpaperGrid, (DataTemplate)Resources["WallpaperCardTemplate"]);
+        BindableLayout.SetItemsSource(wallpaperGrid, visibleWallpaperCards);
         stack.Children.Add(wallpaperGrid);
 
         wallpaperLoadMoreButton = new Button
@@ -1086,11 +988,8 @@ public partial class AppearanceSettingsPage : ThemePage
 
     private void RebuildWallpaperCards()
     {
-        if (wallpaperGrid is null) return;
-
-        foreach (View existingCard in wallpaperGrid.Children.ToArray()) wallpaperGrid.Children.Remove(existingCard);
-
         wallpaperCardSources.Clear();
+        visibleWallpaperCards.Clear();
 
         wallpaperCardsDisplayed = 0;
 
@@ -1099,8 +998,6 @@ public partial class AppearanceSettingsPage : ThemePage
 
     private void AddNextWallpaperCards()
     {
-        if (wallpaperGrid is null) return;
-
         int nextLimit = Math.Min(wallpapers.Count, wallpaperCardsDisplayed + WallpaperCardBatchSize);
 
         for (int i = wallpaperCardsDisplayed; i < nextLimit; i++)
@@ -1110,10 +1007,7 @@ public partial class AppearanceSettingsPage : ThemePage
 
             if (!wallpaperCardSources.Add(source)) continue;
 
-            Border card = CreateWallpaperCard(wallpaper);
-            card.BindingContext = source;
-
-            wallpaperGrid.Children.Add(card);
+            visibleWallpaperCards.Add(new WallpaperCardItem(wallpaper));
         }
 
         wallpaperCardsDisplayed = nextLimit;
@@ -1127,97 +1021,32 @@ public partial class AppearanceSettingsPage : ThemePage
         }
     }
 
-    private Border CreateWallpaperCard(WallpaperEngineItem wallpaper)
+    private void OnWallpaperCardTapped(object? sender, TappedEventArgs e)
     {
-        Border card = new()
+        if (sender is not BindableObject { BindingContext: WallpaperCardItem item }) return;
+
+        WallpaperEngineItem wallpaper = item.Wallpaper;
+
+        ApplyProfile(ThemeSettingsStore.Shared.CurrentTheme with
         {
-            WidthRequest = 230,
-            Margin = new Thickness(5),
-            HorizontalOptions = LayoutOptions.Start,
-            VerticalOptions = LayoutOptions.Start,
-            Padding = 0,
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 16 }
-        };
+            Name = $"Wallpaper Engine · {wallpaper.Name}",
+            BackgroundKind = ThemeBackgroundKind.WallpaperEngine,
+            Source = wallpaper.Source
+        }, restoreModeSource: false);
+        UpdateWallpaperFramingPreview(wallpaper);
 
-        SettingsVisuals.ApplySurface(card);
-        global::Theme.Maui.Models.ThemeShadow.SetIsEnabled(card, false);
+        status.Text = "Обои Wallpaper Engine применены.";
+    }
 
-        VerticalStackLayout content = new() { Spacing = 0 };
-        Grid previewHost = new()
-        {
-            HeightRequest = 148,
-            HorizontalOptions = LayoutOptions.Fill,
-            VerticalOptions = LayoutOptions.Start
-        };
-
-        Image preview = new()
-        {
-            Aspect = Aspect.AspectFill,
-            Source = string.IsNullOrWhiteSpace(wallpaper.Preview) ? null : ImageSource.FromFile(wallpaper.Preview),
-            IsAnimationPlaying = false,
-            HorizontalOptions = LayoutOptions.Fill,
-            VerticalOptions = LayoutOptions.Fill
-        };
-
-        previewHost.Children.Add(preview);
-        content.Children.Add(previewHost);
-
-        VerticalStackLayout captions = new()
-        {
-            Spacing = 6,
-            Padding = new Thickness(9, 8, 9, 10)
-        };
-        Label title = new()
-        {
-            Text = wallpaper.Name,
-            FontSize = 12,
-            FontAttributes = FontAttributes.Bold,
-            LineBreakMode = LineBreakMode.TailTruncation,
-            MaxLines = 1,
-            VerticalOptions = LayoutOptions.Center
-        };
-
-        SettingsVisuals.ApplyText(title);
-        captions.Children.Add(title);
-
-        string kindLabel = wallpaper.IsScenePreview
+    private sealed record WallpaperCardItem(WallpaperEngineItem Wallpaper)
+    {
+        public string Name => Wallpaper.Name;
+        public string? Preview => Wallpaper.Preview;
+        public string KindLabel => Wallpaper.IsScenePreview
             ? "СЦЕНА · ДОСТУПНО ПРЕВЬЮ"
-            : wallpaper.IsVideo
+            : Wallpaper.IsVideo
                 ? "ВИДЕО"
                 : "ИЗОБРАЖЕНИЕ";
-        Label kind = new()
-        {
-            Text = kindLabel,
-            FontSize = 8,
-            CharacterSpacing = 0.6,
-            MaxLines = 1,
-            VerticalOptions = LayoutOptions.Center
-        };
-
-        SettingsVisuals.ApplyMuted(kind);
-        captions.Children.Add(kind);
-        content.Children.Add(captions);
-
-        card.Content = content;
-
-        card.GestureRecognizers.Add(new TapGestureRecognizer
-        {
-            Command = new Command(() =>
-            {
-                ApplyProfile(ThemeSettingsStore.Shared.CurrentTheme with
-                {
-                    Name = $"Wallpaper Engine · {wallpaper.Name}",
-                    BackgroundKind = ThemeBackgroundKind.WallpaperEngine,
-                    Source = wallpaper.Source
-                }, restoreModeSource: false);
-                UpdateWallpaperFramingPreview(wallpaper);
-
-                status.Text = "Обои Wallpaper Engine применены.";
-            })
-        });
-
-        return card;
     }
 
     private void UpdateWallpaperFramingPreview(WallpaperEngineItem? selected)
@@ -1347,6 +1176,7 @@ public partial class AppearanceSettingsPage : ThemePage
             FileIcon = fileIcon,
             FileName = SourceDisplayName(entry.Text) ?? "Нажмите, чтобы выбрать файл",
             HasFormatSettings = formatSettings is not null,
+            ShowFormatSummary = formatSettings is not null,
             FormatSummary = formatSettings is null ? string.Empty : $"Форматы: {formatSettings.SummaryText}"
         };
 
@@ -1375,69 +1205,6 @@ public partial class AppearanceSettingsPage : ThemePage
         }
 
         return System.IO.Path.GetFileName(source);
-    }
-
-    private View BuildImportTile(string title, string description, EventHandler clicked, string? formatSummary = null)
-    {
-        Grid row = new()
-        {
-            ColumnDefinitions = new ColumnDefinitionCollection 
-            { 
-                new(48), 
-                new(GridLength.Star) 
-            },
-            ColumnSpacing = 10
-        };
-
-        row.Add(new Image
-        {
-            Source = "add_media.png",
-            WidthRequest = 42,
-            HeightRequest = 42,
-            Aspect = Aspect.AspectFit,
-            VerticalOptions = LayoutOptions.Center
-        }, 0, 0);
-
-        VerticalStackLayout labels = new() 
-        { 
-            Spacing = 3, 
-            VerticalOptions = LayoutOptions.Center 
-        };
-
-        labels.Children.Add(new Label 
-        { 
-            Text = title, 
-            FontSize = 12, 
-            FontAttributes = FontAttributes.Bold 
-        });
-        labels.Children.Add(Muted(description));
-
-        if (!string.IsNullOrWhiteSpace(formatSummary))
-        {
-            Label formats = Muted(formatSummary);
-            formats.FontSize = 9;
-            formats.LineBreakMode = LineBreakMode.TailTruncation;
-
-            labels.Children.Add(formats);
-        }
-
-        row.Add(labels, 1, 0);
-
-        Border tile = new()
-        {
-            Padding = 12,
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 14 },
-            Content = row
-        };
-
-        SettingsVisuals.ApplySurface(tile, elevated: true);
-        tile.GestureRecognizers.Add(new TapGestureRecognizer
-        {
-            Command = new Command(() => clicked(this, EventArgs.Empty))
-        });
-
-        return tile;
     }
 
     private View BuildPreviewCard(string title, View preview, double height)

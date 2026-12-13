@@ -1,4 +1,217 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui" 
-             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" 
-             x:Class="Theme.Maui.Controls.MediaFramingEditorView" />
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Theme.Maui.Controls.MediaFramingEditorView">
+    <VerticalStackLayout x:Name="EditorLayout"
+                         Spacing="0">
+        <Grid x:Name="stage"
+              HeightRequest="300"
+              BackgroundColor="{DynamicResource Theme.Colors.SurfaceElevated}">
+            <Grid x:Name="viewport"
+                  HorizontalOptions="Fill"
+                  VerticalOptions="Fill"
+                  BackgroundColor="Transparent">
+                <ContentView x:Name="mediaHost"
+                             HorizontalOptions="Fill"
+                             VerticalOptions="Fill"
+                             InputTransparent="True" />
+            </Grid>
+
+            <Border x:Name="cropGuide"
+                    Margin="34,24"
+                    Stroke="#C7FFFFFF"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 12"
+                    Background="Transparent"
+                    InputTransparent="True" />
+
+            <Grid x:Name="centerMarker"
+                  WidthRequest="38"
+                  HeightRequest="38"
+                  HorizontalOptions="Center"
+                  VerticalOptions="Center"
+                  InputTransparent="True">
+                <BoxView WidthRequest="34"
+                         HeightRequest="1"
+                         Color="White"
+                         HorizontalOptions="Center"
+                         VerticalOptions="Center" />
+                <BoxView WidthRequest="1"
+                         HeightRequest="34"
+                         Color="White"
+                         HorizontalOptions="Center"
+                         VerticalOptions="Center" />
+                <Border x:Name="markerCenter"
+                        WidthRequest="13"
+                        HeightRequest="13"
+                        Stroke="White"
+                        StrokeThickness="1.5"
+                        Background="Transparent"
+                        StrokeShape="Ellipse"
+                        HorizontalOptions="Center"
+                        VerticalOptions="Center" />
+            </Grid>
+
+            <Label x:Name="stageTitle"
+                   Text="ПРЕДПРОСМОТР · ОБЛАСТЬ КАДРИРОВАНИЯ"
+                   FontSize="8"
+                   CharacterSpacing="1"
+                   Margin="12,9"
+                   TextColor="{DynamicResource Theme.Colors.Text}"
+                   HorizontalOptions="Start"
+                   VerticalOptions="Start"
+                   InputTransparent="True" />
+        </Grid>
+
+        <Label x:Name="stageHint"
+               Text="Перетаскивайте медиа внутри рамки · колесо мыши / два пальца — масштаб"
+               FontSize="9"
+               TextColor="{DynamicResource Theme.Colors.Muted}"
+               HorizontalOptions="Fill"
+               HorizontalTextAlignment="Center"
+               Margin="8,7,8,0"
+               InputTransparent="True" />
+
+        <Grid x:Name="controls"
+              RowDefinitions="Auto,Auto,Auto,Auto"
+              ColumnDefinitions="*,132"
+              ColumnSpacing="10"
+              RowSpacing="3"
+              Padding="10,7">
+            <Label x:Name="controlsTitle"
+                   Grid.Row="0"
+                   Grid.ColumnSpan="2"
+                   Text="ПОЗИЦИОНИРОВАНИЕ И МАСШТАБ"
+                   FontSize="9"
+                   CharacterSpacing="1.1"
+                   FontAttributes="Bold"
+                   TextColor="{DynamicResource Theme.Colors.Muted}" />
+
+            <Grid Grid.Row="1"
+                  Grid.Column="0"
+                  ColumnDefinitions="74,*,46"
+                  ColumnSpacing="7"
+                  VerticalOptions="Center">
+                <Label Text="Масштаб"
+                       FontSize="10"
+                       TextColor="{DynamicResource Theme.Colors.Text}"
+                       VerticalOptions="Center" />
+                <Slider x:Name="zoomSlider"
+                        Grid.Column="1"
+                        Minimum="100"
+                        Maximum="400"
+                        Value="100" />
+                <Label x:Name="zoomValue"
+                       Grid.Column="2"
+                       WidthRequest="46"
+                       FontSize="10"
+                       TextColor="{DynamicResource Theme.Colors.Text}"
+                       HorizontalTextAlignment="End"
+                       VerticalOptions="Center" />
+            </Grid>
+
+            <Grid Grid.Row="2"
+                  Grid.Column="0"
+                  ColumnDefinitions="74,*,46"
+                  ColumnSpacing="7"
+                  VerticalOptions="Center">
+                <Label Text="По X"
+                       FontSize="10"
+                       TextColor="{DynamicResource Theme.Colors.Text}"
+                       VerticalOptions="Center" />
+                <Slider x:Name="xSlider"
+                        Grid.Column="1"
+                        Minimum="0"
+                        Maximum="100"
+                        Value="50" />
+                <Label x:Name="xValue"
+                       Grid.Column="2"
+                       WidthRequest="46"
+                       FontSize="10"
+                       TextColor="{DynamicResource Theme.Colors.Text}"
+                       HorizontalTextAlignment="End"
+                       VerticalOptions="Center" />
+            </Grid>
+
+            <Grid Grid.Row="3"
+                  Grid.Column="0"
+                  ColumnDefinitions="74,*,46"
+                  ColumnSpacing="7"
+                  VerticalOptions="Center">
+                <Label Text="По Y"
+                       FontSize="10"
+                       TextColor="{DynamicResource Theme.Colors.Text}"
+                       VerticalOptions="Center" />
+                <Slider x:Name="ySlider"
+                        Grid.Column="1"
+                        Minimum="0"
+                        Maximum="100"
+                        Value="50" />
+                <Label x:Name="yValue"
+                       Grid.Column="2"
+                       WidthRequest="46"
+                       FontSize="10"
+                       TextColor="{DynamicResource Theme.Colors.Text}"
+                       HorizontalTextAlignment="End"
+                       VerticalOptions="Center" />
+            </Grid>
+
+            <VerticalStackLayout Grid.Row="1"
+                                 Grid.Column="1"
+                                 Grid.RowSpan="3"
+                                 Spacing="3"
+                                 VerticalOptions="Center">
+                <Label x:Name="positionTitle"
+                       Text="ПОЗИЦИЯ XY"
+                       FontSize="8"
+                       CharacterSpacing="0.8"
+                       TextColor="{DynamicResource Theme.Colors.Muted}"
+                       HorizontalOptions="Center" />
+                <Grid x:Name="positionPad"
+                      HeightRequest="104"
+                      BackgroundColor="Transparent"
+                      HorizontalOptions="Fill"
+                      VerticalOptions="Center">
+                    <Border x:Name="positionPadFrame"
+                            Padding="6"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 9"
+                            Background="{DynamicResource Theme.Brushes.Surface}"
+                            Stroke="{DynamicResource Theme.Colors.Border}"
+                            InputTransparent="True" />
+                    <BoxView HeightRequest="1"
+                             Color="#52FFFFFF"
+                             HorizontalOptions="Fill"
+                             VerticalOptions="Center"
+                             InputTransparent="True" />
+                    <BoxView WidthRequest="1"
+                             Color="#52FFFFFF"
+                             HorizontalOptions="Center"
+                             VerticalOptions="Fill"
+                             InputTransparent="True" />
+                    <Border x:Name="positionHandle"
+                            WidthRequest="18"
+                            HeightRequest="18"
+                            Padding="0"
+                            StrokeThickness="1.5"
+                            StrokeShape="Ellipse"
+                            BackgroundColor="{DynamicResource Theme.Colors.Accent}"
+                            Stroke="{DynamicResource Theme.Colors.Text}"
+                            HorizontalOptions="Center"
+                            VerticalOptions="Center"
+                            InputTransparent="True" />
+                </Grid>
+            </VerticalStackLayout>
+        </Grid>
+
+        <Button x:Name="resetButton"
+                Text="Сбросить позицию и масштаб"
+                FontSize="10"
+                HeightRequest="32"
+                Padding="12,4"
+                HorizontalOptions="End"
+                CornerRadius="9"
+                TextColor="{DynamicResource Theme.Colors.Text}"
+                BackgroundColor="{DynamicResource Theme.Colors.SurfaceElevated}" />
+    </VerticalStackLayout>
+</ContentView>

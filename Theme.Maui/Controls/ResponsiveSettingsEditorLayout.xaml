@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Theme.Maui.Controls.ResponsiveSettingsEditorLayout">
+    <Grid x:Name="LayoutRoot"
+          RowDefinitions="Auto,0"
+          ColumnDefinitions="1.15*,0.95*"
+          ColumnSpacing="16"
+          RowSpacing="12"
+          MaximumWidthRequest="1240"
+          HorizontalOptions="Center">
+        <ContentView x:Name="PreviewHost"
+                     Grid.Row="0"
+                     Grid.Column="0" />
+        <ContentView x:Name="SettingsHost"
+                     Grid.Row="0"
+                     Grid.Column="1" />
+    </Grid>
+</ContentView>

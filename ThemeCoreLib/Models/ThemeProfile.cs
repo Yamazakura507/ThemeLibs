@@ -9,6 +9,35 @@ namespace ThemeCoreLib.Models;
 public sealed record ThemeProfile
 {
     /// <summary>
+    /// The latest persisted theme-profile schema. Version 0 identifies profiles saved before explicit versioning.
+    /// </summary>
+    public const int CurrentSchemaVersion = 1;
+
+    private static readonly ColorGradient DefaultGradient = new()
+    {
+        Stops = [new(0, ColorRgba.FromHex("#111827")), new(0.52f, ColorRgba.FromHex("#312E81")), new(1, ColorRgba.FromHex("#0F766E"))],
+        AngleDegrees = 25,
+        Repeat = true
+    };
+
+    private static readonly IReadOnlyList<ColorRgba> DefaultPalette = Array.AsReadOnly(new[]
+    {
+        ColorRgba.FromHex("#0F172A"),
+        ColorRgba.FromHex("#4338CA"),
+        ColorRgba.FromHex("#0F766E"),
+        ColorRgba.FromHex("#A855F7")
+    });
+
+    private static readonly IReadOnlyList<string> DefaultImageExtensions = Array.AsReadOnly(new[] { ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp" });
+    private static readonly IReadOnlyList<string> DefaultVideoExtensions = Array.AsReadOnly(new[] { ".mp4", ".m4v", ".mov", ".webm", ".mkv" });
+    private static readonly IReadOnlyList<string> DefaultAudioExtensions = Array.AsReadOnly(new[] { ".mp3", ".m4a", ".aac", ".wav", ".flac", ".ogg", ".mp4" });
+
+    /// <summary>
+    /// Schema version 0 is the legacy inline profile format and is migrated by Normalize().
+    /// </summary>
+    public int SchemaVersion { get; init; }
+
+    /// <summary>
     /// Gets the name.
     /// </summary>
     public string Name { get; init; } = "Полночь";
@@ -26,23 +55,12 @@ public sealed record ThemeProfile
     /// <summary>
     /// Gets or sets the gradient definition used by gradient backgrounds.
     /// </summary>
-    public ColorGradient Gradient { get; init; } = new()
-    {
-        Stops = [new(0, ColorRgba.FromHex("#111827")), new(0.52f, ColorRgba.FromHex("#312E81")), new(1, ColorRgba.FromHex("#0F766E"))],
-        AngleDegrees = 25,
-        Repeat = true
-    };
+    public ColorGradient Gradient { get; init; } = DefaultGradient;
 
     /// <summary>
     /// Gets the palette.
     /// </summary>
-    public IReadOnlyList<ColorRgba> Palette { get; init; } =
-    [
-        ColorRgba.FromHex("#0F172A"),
-        ColorRgba.FromHex("#4338CA"),
-        ColorRgba.FromHex("#0F766E"),
-        ColorRgba.FromHex("#A855F7")
-    ];
+    public IReadOnlyList<ColorRgba> Palette { get; init; } = DefaultPalette;
 
     /// <summary>
     /// Gets the source.
@@ -107,17 +125,17 @@ public sealed record ThemeProfile
     /// <summary>
     /// Gets the image extensions.
     /// </summary>
-    public IReadOnlyList<string> ImageExtensions { get; init; } = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"];
+    public IReadOnlyList<string> ImageExtensions { get; init; } = DefaultImageExtensions;
 
     /// <summary>
     /// Gets the video extensions.
     /// </summary>
-    public IReadOnlyList<string> VideoExtensions { get; init; } = [".mp4", ".m4v", ".mov", ".webm", ".mkv"];
+    public IReadOnlyList<string> VideoExtensions { get; init; } = DefaultVideoExtensions;
 
     /// <summary>
     /// Gets the audio extensions.
     /// </summary>
-    public IReadOnlyList<string> AudioExtensions { get; init; } = [".mp3", ".m4a", ".aac", ".wav", ".flac", ".ogg", ".mp4"];
+    public IReadOnlyList<string> AudioExtensions { get; init; } = DefaultAudioExtensions;
 
     /// <summary>
     /// Gets the effects.
@@ -194,18 +212,29 @@ public sealed record ThemeProfile
     /// </summary>
     public ThemeProfile Normalize()
     {
-        ColorGradient gradient = Gradient.Normalize();
-        IReadOnlyList<ColorRgba> palette = Palette.Count == 0 ? [BaseColor] : Palette.Take(16).ToArray();
+        if (SchemaVersion < 0 || SchemaVersion > CurrentSchemaVersion)
+            throw new NotSupportedException($"Theme profile schema {SchemaVersion} is not supported. Current schema: {CurrentSchemaVersion}.");
+
+        ColorGradient gradient = (Gradient ?? DefaultGradient).Normalize();
+        IReadOnlyList<ColorRgba> palette = (Palette ?? Array.Empty<ColorRgba>()).Take(16).ToArray();
+
+        if (palette.Count == 0) palette = [BaseColor];
+
+        ThemeEffectSettings[] effects = (Effects ?? Array.Empty<ThemeEffectSettings>())
+            .OfType<ThemeEffectSettings>()
+            .Take(24)
+            .Select(effect => effect.Normalize())
+            .ToArray();
 
         return this with
         {
+            SchemaVersion = CurrentSchemaVersion,
             OverlayOpacity = Math.Clamp(OverlayOpacity, 0f, 0.8f),
             BackgroundSources = BackgroundSources ?? new ThemeBackgroundSources(),
             RealLiveRefreshMilliseconds = Math.Clamp(RealLiveRefreshMilliseconds, 100, 3000),
             ImageBlurRadius = Math.Clamp(float.IsFinite(ImageBlurRadius) ? ImageBlurRadius : 0f, 0f, 24f),
             ImageFillMode = ImageFillMode is "Cover" or "Contain" or "Stretch" ? ImageFillMode : "Cover",
             ImageOverlayOpacity = Math.Clamp(float.IsFinite(ImageOverlayOpacity) ? ImageOverlayOpacity : 0f, 0f, 0.8f),
-            ImageAutoAdaptEnabled = true,
             ImageScale = Math.Clamp(float.IsFinite(ImageScale) ? ImageScale : 1f, 1f, 4f),
             ImageOffsetX = Math.Clamp(float.IsFinite(ImageOffsetX) ? ImageOffsetX : 0f, -1f, 1f),
             ImageOffsetY = Math.Clamp(float.IsFinite(ImageOffsetY) ? ImageOffsetY : 0f, -1f, 1f),
@@ -217,12 +246,12 @@ public sealed record ThemeProfile
             AudioVisualizer = (AudioVisualizer ?? new AudioVisualizerSettings()).Normalize(),
             Interface = (Interface ?? new ThemeInterfaceSettings()).Normalize(),
             Text = (Text ?? new ThemeTextSettings()).Normalize(),
-            ImageExtensions = NormalizeExtensions(ImageExtensions, [".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"]),
-            VideoExtensions = NormalizeExtensions(VideoExtensions, [".mp4", ".m4v", ".mov", ".webm", ".mkv"]),
-            AudioExtensions = NormalizeExtensions(AudioExtensions, [".mp3", ".m4a", ".aac", ".wav", ".flac", ".ogg", ".mp4"]),
+            ImageExtensions = NormalizeExtensions(ImageExtensions, DefaultImageExtensions),
+            VideoExtensions = NormalizeExtensions(VideoExtensions, DefaultVideoExtensions),
+            AudioExtensions = NormalizeExtensions(AudioExtensions, DefaultAudioExtensions),
             Gradient = gradient,
             Palette = palette,
-            Effects = Effects.Take(24).Select(effect => effect.Normalize()).ToArray()
+            Effects = effects
         };
     }
 

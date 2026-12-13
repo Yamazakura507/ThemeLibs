@@ -2,11 +2,11 @@ using ColorPicker.Maui.Enums;
 using IKP.ThemeLibs.ColorPicker.Controls;
 using Theme.Maui.Controls;
 using Microsoft.Maui.Controls.Shapes;
-using Microsoft.Maui.Layouts;
 using Theme.Maui.Services;
 using ThemeCoreLib.Enums;
 using ThemeCoreLib.Models;
 using ColorRgba = ColorCoreLib.Models.ColorRgba;
+using Theme.Maui.Models;
 
 namespace Theme.Maui.Pages.Settings;
 
@@ -44,8 +44,8 @@ public partial class EffectsSettingsPage : ThemePage
 
     private ThemeEffectKind selectedBackgroundKind = ThemeEffectKind.Particles;
     private ThemeEffectKind selectedGradientKind = ThemeEffectKind.GradientFlow;
-    private readonly Dictionary<(ThemeEffectTarget Target, ThemeEffectKind Kind), EffectOptionCard> effectCardViews = [];
     private bool gradientSectionBuilt;
+    private bool synchronizingOverlay;
 
     /// <summary>
     /// Initializes effect selections from the saved profile and builds the corresponding settings controls.
@@ -97,7 +97,7 @@ public partial class EffectsSettingsPage : ThemePage
 
         bool shouldBuildGradientSection = Theme.BackgroundKind == ThemeBackgroundKind.Gradient;
 
-        if (gradientSectionBuilt != shouldBuildGradientSection || BackgroundGridHost.Content is null)
+        if (gradientSectionBuilt != shouldBuildGradientSection || BindableLayout.GetItemsSource(BackgroundGridHost) is null)
         {
             BuildPage();
 
@@ -112,22 +112,25 @@ public partial class EffectsSettingsPage : ThemePage
         gradientSectionBuilt = Theme.BackgroundKind == ThemeBackgroundKind.Gradient;
         GradientSection.IsVisible = gradientSectionBuilt;
 
-        OverlayControlHost.Content = BuildOverlayControl();
-        BackgroundGridHost.Content = BuildEffectGrid(ThemeEffectTarget.Background, BackgroundKinds);
-        BackgroundTabsHost.Content = BuildEffectTabs(ThemeEffectTarget.Background, BackgroundKinds, selectedBackgroundKind);
+        UpdateOverlayControl();
+        BuildEffectGrid(BackgroundGridHost, ThemeEffectTarget.Background, BackgroundKinds);
+        BuildEffectTabs(BackgroundTabsHost, ThemeEffectTarget.Background, BackgroundKinds, selectedBackgroundKind);
+
         BackgroundSettingsHost.Content = BuildSettingsPanel(ThemeEffectTarget.Background, selectedBackgroundKind);
 
         if (!gradientSectionBuilt)
         {
-            GradientGridHost.Content = null;
-            GradientTabsHost.Content = null;
+            BindableLayout.SetItemsSource(GradientGridHost, null);
+            BindableLayout.SetItemsSource(GradientTabsHost, null);
+
             GradientSettingsHost.Content = null;
 
             return;
         }
 
-        GradientGridHost.Content = BuildEffectGrid(ThemeEffectTarget.Gradient, GradientKinds);
-        GradientTabsHost.Content = BuildEffectTabs(ThemeEffectTarget.Gradient, GradientKinds, selectedGradientKind);
+        BuildEffectGrid(GradientGridHost, ThemeEffectTarget.Gradient, GradientKinds);
+        BuildEffectTabs(GradientTabsHost, ThemeEffectTarget.Gradient, GradientKinds, selectedGradientKind);
+
         GradientSettingsHost.Content = BuildSettingsPanel(ThemeEffectTarget.Gradient, selectedGradientKind);
     }
 
@@ -136,14 +139,13 @@ public partial class EffectsSettingsPage : ThemePage
     /// </summary>
     private void RefreshEffectContent()
     {
-        OverlayControlHost.Content = BuildOverlayControl();
-        BackgroundGridHost.Content = BuildEffectGrid(ThemeEffectTarget.Background, BackgroundKinds);
-
+        UpdateOverlayControl();
+        BuildEffectGrid(BackgroundGridHost, ThemeEffectTarget.Background, BackgroundKinds);
         RefreshEffectSelection(ThemeEffectTarget.Background);
 
         if (!GradientSection.IsVisible) return;
 
-        GradientGridHost.Content = BuildEffectGrid(ThemeEffectTarget.Gradient, GradientKinds);
+        BuildEffectGrid(GradientGridHost, ThemeEffectTarget.Gradient, GradientKinds);
         RefreshEffectSelection(ThemeEffectTarget.Gradient);
     }
 
@@ -154,7 +156,8 @@ public partial class EffectsSettingsPage : ThemePage
     {
         if (target == ThemeEffectTarget.Background)
         {
-            BackgroundTabsHost.Content = BuildEffectTabs(ThemeEffectTarget.Background, BackgroundKinds, selectedBackgroundKind);
+            BuildEffectTabs(BackgroundTabsHost, ThemeEffectTarget.Background, BackgroundKinds, selectedBackgroundKind);
+
             BackgroundSettingsHost.Content = BuildSettingsPanel(ThemeEffectTarget.Background, selectedBackgroundKind);
 
             return;
@@ -162,7 +165,8 @@ public partial class EffectsSettingsPage : ThemePage
 
         if (!GradientSection.IsVisible) return;
 
-        GradientTabsHost.Content = BuildEffectTabs(ThemeEffectTarget.Gradient, GradientKinds, selectedGradientKind);
+        BuildEffectTabs(GradientTabsHost, ThemeEffectTarget.Gradient, GradientKinds, selectedGradientKind);
+
         GradientSettingsHost.Content = BuildSettingsPanel(ThemeEffectTarget.Gradient, selectedGradientKind);
     }
 
@@ -179,131 +183,88 @@ public partial class EffectsSettingsPage : ThemePage
         return label;
     }
 
-    private View BuildOverlayControl()
+    private void UpdateOverlayControl()
     {
-        ThemeProfile current = ThemeSettingsStore.Shared.CurrentTheme;
-        Label valueLabel = new() 
-        { 
-            Text = $"{current.OverlayOpacity:P0}", 
-            FontSize = 10 
-        };
+        if (Math.Abs(OverlayControl.Value - Theme.OverlayOpacity) < 0.0001d) return;
 
-        SettingsVisuals.ApplyAccent(valueLabel);
+        synchronizingOverlay = true;
 
-        Slider slider = new()
+        try
         {
-            Minimum = 0,
-            Maximum = 0.8,
-            Value = current.OverlayOpacity
-        };
-        slider.ValueChanged += (_, e) =>
+            OverlayControl.Value = Theme.OverlayOpacity;
+        }
+        finally
         {
-            valueLabel.Text = $"{e.NewValue:P0}";
-            ThemeProfile latest = ThemeSettingsStore.Shared.CurrentTheme;
-
-            SaveTheme(latest with { OverlayOpacity = (float)e.NewValue });
-        };
-        Grid header = new()
-        {
-            ColumnDefinitions = new ColumnDefinitionCollection 
-            { 
-                new(GridLength.Star), 
-                new(GridLength.Auto)
-            }
-        };
-        Label title = new() 
-        { 
-            Text = "Интенсивность затемнения", 
-            FontSize = 11 
-        };
-
-        SettingsVisuals.ApplyText(title);
-        header.Add(title, 0, 0);
-        header.Add(valueLabel, 1, 0);
-
-        VerticalStackLayout control = new() { Spacing = 2 };
-
-        control.Children.Add(header);
-        control.Children.Add(slider);
-
-        return control;
+            synchronizingOverlay = false;
+        }
     }
 
-    private View BuildEffectGrid(ThemeEffectTarget target, ThemeEffectKind[] kinds)
+    private void OnOverlayOpacityChanged(object? sender, ValueChangedEventArgs e)
     {
-        foreach (var key in effectCardViews.Keys.Where(key => key.Target == target).ToArray()) effectCardViews.Remove(key);
+        if (synchronizingOverlay) return;
 
-        FlexLayout grid = new()
-        {
-            Direction = FlexDirection.Row,
-            Wrap = FlexWrap.Wrap,
-            JustifyContent = FlexJustify.Start,
-            AlignItems = FlexAlignItems.Start,
-            AlignContent = FlexAlignContent.Start,
-            MaximumWidthRequest = 900,
-            HorizontalOptions = LayoutOptions.Center
-        };
+        ThemeProfile latest = ThemeSettingsStore.Shared.CurrentTheme;
 
-        AddEffectCard(grid, target, ThemeEffectKind.None, isNone: true);
+        if (Math.Abs(latest.OverlayOpacity - e.NewValue) < 0.0001d) return;
 
-        foreach (ThemeEffectKind kind in kinds) AddEffectCard(grid, target, kind, isNone: false);
-
-        return grid;
+        SaveTheme(latest with { OverlayOpacity = (float)e.NewValue });
     }
 
-    private void AddEffectCard(FlexLayout grid, ThemeEffectTarget target, ThemeEffectKind kind, bool isNone)
+    private void BuildEffectGrid(FlexLayout host, ThemeEffectTarget target, ThemeEffectKind[] kinds)
+    {
+        EffectCardItem[] items =
+        [
+            CreateEffectCardItem(target, ThemeEffectKind.None, isNone: true),
+            .. kinds.Select(kind => CreateEffectCardItem(target, kind, isNone: false))
+        ];
+
+        BindableLayout.SetItemsSource(host, items);
+    }
+
+    private EffectCardItem CreateEffectCardItem(ThemeEffectTarget target, ThemeEffectKind kind, bool isNone)
     {
         bool enabled = !isNone && Theme.Effects.Any(item => item.Target == target && item.Kind == kind && item.IsEnabled);
         bool noneSelected = isNone && !Theme.Effects.Any(item => item.Target == target && item.IsEnabled);
 
-        EffectOptionCard card = new()
-        {
-            IconName = isNone ? "none" : IconKey(kind),
-            Title = isNone ? "Без эффектов" : EffectName(kind),
-            IsEffectEnabled = enabled,
-            IsSelected = enabled || noneSelected,
-            AutomationId = $"effect-{target}-{kind}"
-        };
-
-        card.Selected += (_, _) => ToggleEffect(target, kind, isNone);
-        effectCardViews[(target, kind)] = card;
-        grid.Children.Add(card);
+        return new EffectCardItem(
+            target,
+            kind,
+            isNone,
+            isNone ? "none" : IconKey(kind),
+            isNone ? "Без эффектов" : EffectName(kind),
+            enabled,
+            enabled || noneSelected,
+            $"effect-{target}-{kind}");
     }
 
-    private View BuildEffectTabs(ThemeEffectTarget target, ThemeEffectKind[] kinds, ThemeEffectKind selected)
+    private void BuildEffectTabs(FlexLayout host, ThemeEffectTarget target, ThemeEffectKind[] kinds, ThemeEffectKind selected)
     {
-        FlexLayout row = new()
-        {
-            Direction = FlexDirection.Row,
-            Wrap = FlexWrap.Wrap,
-            JustifyContent = FlexJustify.Start,
-            AlignItems = FlexAlignItems.Start
-        };
+        EffectTabItem[] items = kinds
+            .Select(kind => new EffectTabItem(
+                target,
+                kind,
+                kind.ToString(),
+                EffectName(kind),
+                IconKey(kind),
+                kind == selected,
+                $"effect-tab-{target}-{kind}"))
+            .ToArray();
 
-        foreach (ThemeEffectKind kind in kinds)
-        {
-            SettingsTabItem tab = new()
-            {
-                Key = kind.ToString(),
-                Title = EffectName(kind),
-                IconName = IconKey(kind),
-                IsSelected = kind == selected,
-                ContentOrientation = StackOrientation.Vertical,
-                ContentSpacing = 4,
-                IconSize = 19,
-                TitleFontSize = 9,
-                TitleAlignment = TextAlignment.Center,
-                Padding = new Thickness(9, 8),
-                Margin = new Thickness(0, 0, 6, 6),
-                StrokeShape = new RoundRectangle { CornerRadius = 12 },
-                AutomationId = $"effect-tab-{target}-{kind}"
-            };
+        BindableLayout.SetItemsSource(host, items);
+    }
 
-            tab.Selected += (_, _) => SelectEffectTab(target, kind);
-            row.Children.Add(tab);
-        }
+    private void OnEffectCardSelected(object? sender, EventArgs e)
+    {
+        if (sender is not EffectOptionCard { BindingContext: EffectCardItem item }) return;
 
-        return row;
+        ToggleEffect(item.Target, item.Kind, item.IsNone);
+    }
+
+    private void OnEffectTabSelected(object? sender, EventArgs e)
+    {
+        if (sender is not SettingsTabItem { BindingContext: EffectTabItem item }) return;
+
+        SelectEffectTab(item.Target, item.Kind);
     }
 
     private View BuildSettingsPanel(ThemeEffectTarget target, ThemeEffectKind kind)
@@ -786,10 +747,6 @@ public partial class EffectsSettingsPage : ThemePage
         ThemeEffectKind previousSelection = target == ThemeEffectTarget.Background ? selectedBackgroundKind : selectedGradientKind;
 
         List<ThemeEffectSettings> effects = ThemeSettingsStore.Shared.CurrentTheme.Effects.ToList();
-        ThemeEffectKind[] previouslyEnabledKinds = effects
-            .Where(effect => effect.Target == target && effect.IsEnabled)
-            .Select(effect => effect.Kind)
-            .ToArray();
 
         if (isNone) effects.RemoveAll(effect => effect.Target == target);
         else if (target == ThemeEffectTarget.Gradient)
@@ -815,24 +772,12 @@ public partial class EffectsSettingsPage : ThemePage
         if (target == ThemeEffectTarget.Background) selectedBackgroundKind = nextSelection;
         else selectedGradientKind = nextSelection;
 
-        foreach (ThemeEffectKind previousKind in previouslyEnabledKinds) RefreshEffectCard(target, previousKind);
+        BuildEffectGrid(
+            target == ThemeEffectTarget.Background ? BackgroundGridHost : GradientGridHost,
+            target,
+            target == ThemeEffectTarget.Background ? BackgroundKinds : GradientKinds);
 
-        RefreshEffectCard(target, kind);
-
-        if (kind != ThemeEffectKind.None) RefreshEffectCard(target, ThemeEffectKind.None);
         if (previousSelection != nextSelection) RefreshEffectSelection(target);
-    }
-
-    private void RefreshEffectCard(ThemeEffectTarget target, ThemeEffectKind kind)
-    {
-        if (!effectCardViews.TryGetValue((target, kind), out EffectOptionCard? card)) return;
-
-        bool isNone = kind == ThemeEffectKind.None;
-        bool enabled = !isNone && Theme.Effects.Any(effect => effect.Target == target && effect.Kind == kind && effect.IsEnabled);
-        bool noneSelected = isNone && !Theme.Effects.Any(effect => effect.Target == target && effect.IsEnabled);
-
-        card.IsEffectEnabled = enabled;
-        card.IsSelected = enabled || noneSelected;
     }
 
     private void SelectEffectTab(ThemeEffectTarget target, ThemeEffectKind kind)

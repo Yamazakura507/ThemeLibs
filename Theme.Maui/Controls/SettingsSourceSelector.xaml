@@ -33,7 +33,7 @@
                         VerticalOptions="Center"
                         LineBreakMode="TailTruncation" />
                     <Label
-                        Text="Нажмите на карточку, чтобы открыть выбор файла"
+                        Text="{Binding Description, Source={x:Reference Root}}"
                         FontSize="11"
                         TextColor="{DynamicResource Theme.Colors.Muted}" />
                 </VerticalStackLayout>
@@ -46,7 +46,7 @@
             </Grid>
             <Grid
                 x:Name="FormatRow"
-                IsVisible="{Binding HasFormatSettings, Source={x:Reference Root}}"
+                IsVisible="{Binding ShowFormatSummary, Source={x:Reference Root}}"
                 ColumnDefinitions="18,*,Auto"
                 ColumnSpacing="6">
                 <Grid.GestureRecognizers>
@@ -67,6 +67,7 @@
                     Text="Настроить"
                     FontSize="9"
                     VerticalOptions="Center"
+                    IsVisible="{Binding HasFormatSettings, Source={x:Reference Root}}"
                     TextColor="{DynamicResource Theme.Colors.Accent}" />
             </Grid>
         </VerticalStackLayout>

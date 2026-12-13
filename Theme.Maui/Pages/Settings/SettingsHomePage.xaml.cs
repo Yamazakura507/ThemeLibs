@@ -58,43 +58,36 @@ public partial class SettingsHomePage : ThemePage
     {
         if (navigationItems.Count == 0)
         {
-            AddNavigationItem("appearance", "appearance", "Внешний вид", "Цвета, фон, видео и аудио");
-            AddNavigationItem("effects", "effects", "Эффекты", "Анимации и слои фона");
-            AddNavigationItem("interface", "interface", "Интерфейс", "Candy, стекло и объём");
-            AddNavigationItem("storage", "storage", "Место хранения", "Папка и использование места");
+            BindableLayout.SetItemTemplate(NavigationItems, (DataTemplate)Resources["NavigationItemTemplate"]);
+            BindableLayout.SetItemsSource(NavigationItems,
+                new[]
+                {
+                    new NavigationItemModel("appearance", "appearance", "Внешний вид", "Цвета, фон, видео и аудио"),
+                    new NavigationItemModel("effects", "effects", "Эффекты", "Анимации и слои фона"),
+                    new NavigationItemModel("interface", "interface", "Интерфейс", "Candy, стекло и объём"),
+                    new NavigationItemModel("storage", "storage", "Место хранения", "Папка и использование места")
+                });
+
+            foreach (SettingsNavigationItem surface in NavigationItems.Children.OfType<SettingsNavigationItem>())
+            {
+                NavigationItemParts parts = new(
+                    surface,
+                    surface.ContentGrid,
+                    surface.IconSurface,
+                    surface.Labels);
+
+                navigationItems.Add(surface.Key, parts);
+                SettingsVisuals.ApplySurface(surface, surface.Key == selectedSection);
+                SettingsVisuals.ApplySurface(surface.IconSurface, elevated: true);
+            }
         }
 
         UpdateNavigationItems();
     }
 
-    private void AddNavigationItem(string key, string icon, string title, string description)
+    private void OnNavigationItemSelected(object? sender, EventArgs e)
     {
-        NavigationItemParts parts = CreateNavigationItem(key, icon, title, description);
-
-        navigationItems.Add(key, parts);
-        NavigationItems.Children.Add(parts.Surface);
-    }
-
-    private NavigationItemParts CreateNavigationItem(string key, string icon, string title, string description)
-    {
-        SettingsNavigationItem surface = new()
-        {
-            Key = $"settings-nav-{key}",
-            IconName = icon,
-            Title = title,
-            Description = description,
-            AutomationId = $"settings-nav-surface-{key}"
-        };
-
-        SettingsVisuals.ApplySurface(surface, key == selectedSection);
-        SettingsVisuals.ApplySurface(surface.IconSurface, elevated: true);
-        surface.Selected += (_, _) => ShowSection(key);
-
-        return new NavigationItemParts(
-            surface,
-            surface.ContentGrid,
-            surface.IconSurface,
-            surface.Labels);
+        if (sender is SettingsNavigationItem item) ShowSection(item.Key);
     }
 
     private static double Lerp(double from, double to, double amount) => from + (to - from) * Math.Clamp(amount, 0d, 1d);

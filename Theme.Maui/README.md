@@ -10,17 +10,20 @@ Central MAUI .NET 10 theme integration library.
 
 ## Integration
 
-Add the project reference to `Theme.Maui.csproj`. In the consuming app, initialise MediaElement directly after `UseMauiApp` (the CommunityToolkit analyzer requires this chain):
+Add the project reference to `Theme.Maui.csproj`. Register the library's Windows/Android video handler in the application builder:
 
 ```csharp
-using CommunityToolkit.Maui;
+using Theme.Maui.Hosting;
 
 builder
     .UseMauiApp<App>()
-    .UseMauiCommunityToolkitMediaElement(isAndroidForegroundServiceEnabled: false);
+    .UseThemeMaui();
 ```
 
+`.UseThemeMaui()` registers `ThemeVideoViewHandler` for the active Windows or Android target. The library uses its own native video surface and does not require the CommunityToolkit MediaElement package.
+
 Merge the library resources in `App.xaml`:
+
 
 ```xml
 <Application.Resources>

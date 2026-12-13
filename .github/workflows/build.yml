@@ -1,0 +1,56 @@
+name: Build ThemeLibs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build MAUI library (${{ matrix.framework }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        framework:
+          - net10.0-windows10.0.19041.0
+          - net10.0-android
+
+    steps:
+      - name: Checkout ThemeLibs
+        uses: actions/checkout@v4
+        with:
+          path: BaseClientLibs/ThemeLibs/ThemeLibs
+
+      - name: Checkout ColorLibs dependency
+        uses: actions/checkout@v4
+        with:
+          repository: Yamazakura507/ColorLibs
+          ref: main
+          path: BaseClientLibs/ThemeLibs/ColorLibs
+
+      - name: Checkout ResourcesLib dependency
+        uses: actions/checkout@v4
+        with:
+          repository: Yamazakura507/ResourcesLib
+          ref: main
+          path: BaseClientLibs/LocalDataWorkLibs/ResourcesLib
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install MAUI workload
+        run: dotnet workload install maui
+
+      - name: Build Theme.Maui
+        working-directory: BaseClientLibs/ThemeLibs/ThemeLibs
+        run: dotnet build Theme.Maui/Theme.Maui.csproj --configuration Release --framework ${{ matrix.framework }}
+
+
