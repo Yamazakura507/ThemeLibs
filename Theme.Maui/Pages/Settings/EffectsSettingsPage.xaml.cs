@@ -539,13 +539,13 @@ public partial class EffectsSettingsPage : ThemePage
                 if (syncingPicker || !popup.IsVisible) return;
                 if (editingSecondary)
                 {
-                    if (secondarySwatch?.Content is BoxView secondaryFill) secondaryFill.Color = ToMauiColor(color);
+                    if (secondarySwatch is not null) secondarySwatch.Background = new SolidColorBrush(ToMauiColor(color));
 
                     UpdateSelected(target, kind, current => current with { SecondaryColor = color });
                 }
                 else
                 {
-                    if (primarySwatch.Content is BoxView primaryFill) primaryFill.Color = ToMauiColor(color);
+                    primarySwatch.Background = new SolidColorBrush(ToMauiColor(color));
 
                     UpdateSelected(target, kind, current => current with { Color = color });
                 }
@@ -596,19 +596,12 @@ public partial class EffectsSettingsPage : ThemePage
 
     private static Border CreateColorSwatch(ColorRgba color)
     {
-        BoxView fill = new()
-        {
-            Color = ToMauiColor(color),
-            HorizontalOptions = LayoutOptions.Fill,
-            VerticalOptions = LayoutOptions.Fill
-        };
         Border swatch = new()
         {
             WidthRequest = 38,
             HeightRequest = 38,
-            Padding = 2,
-            BackgroundColor = Colors.Transparent,
-            Content = fill,
+            Padding = 0,
+            Background = new SolidColorBrush(ToMauiColor(color)),
             StrokeThickness = 1,
             StrokeShape = new RoundRectangle { CornerRadius = 9 }
         };

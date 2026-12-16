@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <Border xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
         xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+        xmlns:tc="clr-namespace:Theme.Controls.Maui;assembly=Theme.Controls.Maui"
         x:Class="Theme.Maui.Controls.RealLiveSettingsView"
         Padding="12"
         StrokeThickness="1">
@@ -30,8 +31,10 @@
                    Grid.Column="1"
                    FontSize="10" />
         </Grid>
-        <Slider x:Name="intervalSlider"
-                Minimum="100"
-                Maximum="3000" />
+        <tc:ThemeSlider x:Name="intervalSlider"
+                        Minimum="100"
+                        Maximum="3000"
+                        AccentColor="{DynamicResource Theme.Colors.Accent}"
+                        UnfilledTrackColor="{DynamicResource Theme.Colors.Border}" />
     </VerticalStackLayout>
 </Border>

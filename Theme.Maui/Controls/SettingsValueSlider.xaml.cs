@@ -1,3 +1,5 @@
+using Theme.Controls.Maui;
+
 namespace Theme.Maui.Controls;
 
 /// <summary>
@@ -34,7 +36,8 @@ public sealed partial class SettingsValueSlider : ContentView
     /// Identifies the <see cref="MinimumTrackColor"/> bindable property.
     /// </summary>
     public static readonly BindableProperty MinimumTrackColorProperty =
-        BindableProperty.Create(nameof(MinimumTrackColor), typeof(Color), typeof(SettingsValueSlider), null);
+        BindableProperty.Create(nameof(MinimumTrackColor), typeof(Color), typeof(SettingsValueSlider), null,
+            propertyChanged: OnMinimumTrackColorChanged);
 
     /// <summary>
     /// Identifies the <see cref="RoundToInteger"/> bindable property.
@@ -98,7 +101,7 @@ public sealed partial class SettingsValueSlider : ContentView
 
     /// <summary>
     /// Gets or sets the color of the filled portion of the slider track.
-    /// A null value retains the platform default.
+    /// A null value uses the current theme accent color.
     /// </summary>
     public Color? MinimumTrackColor
     {
@@ -131,6 +134,15 @@ public sealed partial class SettingsValueSlider : ContentView
 
     private static void OnValueChanged(BindableObject bindable, object oldValue, object newValue) =>
         ((SettingsValueSlider)bindable).UpdateValueText();
+
+    private static void OnMinimumTrackColorChanged(BindableObject bindable, object oldValue, object newValue)
+    {
+        SettingsValueSlider control = (SettingsValueSlider)bindable;
+
+        if (control.SliderControl is null) return;
+        if (newValue is Color color) control.SliderControl.AccentColor = color;
+        else control.SliderControl.SetDynamicResource(ThemeSlider.AccentColorProperty, "Theme.Colors.Accent");
+    }
 
     private static void OnValueFormatChanged(BindableObject bindable, object oldValue, object newValue) =>
         ((SettingsValueSlider)bindable).UpdateValueText();

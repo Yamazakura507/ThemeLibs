@@ -46,7 +46,8 @@
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="5">
                         <controls:ThemeSlider x:Name="SeekSlider" Minimum="0" Maximum="1" Value="0"
                                 HeightRequest="19"
-                                 AccentColor="{DynamicResource Theme.Colors.Accent}"
+                                AccentColor="{DynamicResource Theme.Colors.Accent}"
+                                UnfilledTrackColor="{DynamicResource Theme.Colors.Border}"
                                 ValueChanged="OnSeekValueChanged" />
                         <Label x:Name="TimeLabel" Grid.Column="1" Text="00:00 / 00:00"
                                FontSize="8" VerticalOptions="Center"
@@ -73,7 +74,8 @@
                             TextColor="{DynamicResource Theme.Colors.Text}" />
                     <controls:ThemeSlider x:Name="VolumeSlider" Grid.Column="1"
                             Minimum="0" Maximum="1" Value="0.8" HeightRequest="19"
-                             AccentColor="{DynamicResource Theme.Colors.Accent}"
+                            AccentColor="{DynamicResource Theme.Colors.Accent}"
+                            UnfilledTrackColor="{DynamicResource Theme.Colors.Border}"
                             ValueChanged="OnVolumeChanged" />
                     <Button x:Name="RepeatButton" Grid.Column="2" Text="↻"
                             Clicked="OnRepeatClicked" Padding="4,0"

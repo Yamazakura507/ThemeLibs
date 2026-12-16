@@ -55,6 +55,17 @@ public sealed partial class ThemeSlider : ContentView
             Color.FromArgb("#7C8CFF"), 
             propertyChanged: Redraw);
 
+    /// <summary>
+    /// Identifies the <see cref="UnfilledTrackColor"/> bindable property.
+    /// </summary>
+    public static readonly BindableProperty UnfilledTrackColorProperty =
+        BindableProperty.Create(
+            nameof(UnfilledTrackColor),
+            typeof(Color),
+            typeof(ThemeSlider),
+            Color.FromArgb("#43506A"),
+            propertyChanged: Redraw);
+
     private double dragStartValue;
 
     /// <summary>
@@ -131,9 +142,23 @@ public sealed partial class ThemeSlider : ContentView
     }
 
     /// <summary>
+    /// Gets or sets the color of the unfilled portion of the track.
+    /// </summary>
+    public Color UnfilledTrackColor
+    {
+        get => (Color)GetValue(UnfilledTrackColorProperty);
+        set => SetValue(UnfilledTrackColorProperty, value);
+    }
+
+    /// <summary>
     /// Occurs when the selected value changes.
     /// </summary>
     public event EventHandler<ValueChangedEventArgs>? ValueChanged;
+
+    /// <summary>
+    /// Occurs when the user finishes dragging the slider thumb.
+    /// </summary>
+    public event EventHandler? DragCompleted;
 
     private static object Coerce(BindableObject bindable, object value)
     {
@@ -171,6 +196,10 @@ public sealed partial class ThemeSlider : ContentView
         {
             double range = Math.Max(0, Maximum - Minimum);
             Value = Math.Clamp(dragStartValue + range * e.TotalX / Math.Max(1, Width - 20), Minimum, Maximum);
+        }
+        else if (e.StatusType is GestureStatus.Completed or GestureStatus.Canceled)
+        {
+            DragCompleted?.Invoke(this, EventArgs.Empty);
         }
     }
 

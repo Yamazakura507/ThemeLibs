@@ -23,6 +23,7 @@
             Variant="{Binding Variant, Source={x:Reference Root}}"
             SemanticProperties.Description="{Binding Title, Source={x:Reference Root}}"
             AccentColor="{DynamicResource Theme.Colors.Accent}"
+            UnfilledTrackColor="{DynamicResource Theme.Colors.Border}"
             ValueChanged="OnSliderValueChanged" />
     </VerticalStackLayout>
 </Border>

@@ -2,6 +2,7 @@
 <ContentView
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:tc="clr-namespace:Theme.Controls.Maui;assembly=Theme.Controls.Maui"
     x:Class="Theme.Maui.Controls.SettingsValueSlider"
     x:Name="Root">
     <VerticalStackLayout Spacing="0">
@@ -16,11 +17,14 @@
                 FontSize="10"
                 TextColor="{DynamicResource Theme.Colors.Text}" />
         </Grid>
-        <Slider
+        <tc:ThemeSlider
+            x:Name="SliderControl"
             Minimum="{Binding Minimum, Source={x:Reference Root}}"
             Maximum="{Binding Maximum, Source={x:Reference Root}}"
-            MinimumTrackColor="{Binding MinimumTrackColor, Source={x:Reference Root}}"
             Value="{Binding Value, Source={x:Reference Root}, Mode=TwoWay}"
+            AccentColor="{DynamicResource Theme.Colors.Accent}"
+            UnfilledTrackColor="{DynamicResource Theme.Colors.Border}"
+            SemanticProperties.Description="{Binding Title, Source={x:Reference Root}}"
             ValueChanged="OnSliderValueChanged" />
     </VerticalStackLayout>
 </ContentView>

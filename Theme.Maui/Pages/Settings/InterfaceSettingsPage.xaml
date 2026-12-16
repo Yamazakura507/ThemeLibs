@@ -102,6 +102,7 @@
                     Maximum="20"
                     Value="14"
                     AccentColor="{DynamicResource Theme.Colors.Accent}"
+                    UnfilledTrackColor="{DynamicResource Theme.Colors.Border}"
                     SemanticProperties.Description="Размер шрифта"
                     ValueChanged="OnTextSliderChanged" />
 

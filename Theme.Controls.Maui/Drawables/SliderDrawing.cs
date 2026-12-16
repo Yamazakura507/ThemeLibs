@@ -15,7 +15,7 @@ namespace Theme.Controls.Maui.Drawables
             float left = 10, right = Math.Max(11, bounds.Width - 10), centerY = bounds.Height / 2;
             float ratio = (float)Math.Clamp((owner.Value - owner.Minimum) / Math.Max(0.0001, owner.Maximum - owner.Minimum), 0, 1);
             float thumbX = left + (right - left) * ratio;
-            canvas.FillColor = Color.FromArgb("#354258");
+            canvas.FillColor = owner.UnfilledTrackColor;
 
             canvas.FillRoundedRectangle(left, centerY - 3, right - left, 6, 3);
 

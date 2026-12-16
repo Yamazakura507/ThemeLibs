@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:tc="clr-namespace:Theme.Controls.Maui;assembly=Theme.Controls.Maui"
              x:Class="Theme.Maui.Controls.MediaFramingEditorView">
     <VerticalStackLayout x:Name="EditorLayout"
                          Spacing="0">
@@ -96,11 +97,13 @@
                        FontSize="10"
                        TextColor="{DynamicResource Theme.Colors.Text}"
                        VerticalOptions="Center" />
-                <Slider x:Name="zoomSlider"
-                        Grid.Column="1"
-                        Minimum="100"
-                        Maximum="400"
-                        Value="100" />
+                <tc:ThemeSlider x:Name="zoomSlider"
+                                Grid.Column="1"
+                                Minimum="100"
+                                Maximum="400"
+                                Value="100"
+                                AccentColor="{DynamicResource Theme.Colors.Accent}"
+                                UnfilledTrackColor="{DynamicResource Theme.Colors.Border}" />
                 <Label x:Name="zoomValue"
                        Grid.Column="2"
                        WidthRequest="46"
@@ -119,11 +122,13 @@
                        FontSize="10"
                        TextColor="{DynamicResource Theme.Colors.Text}"
                        VerticalOptions="Center" />
-                <Slider x:Name="xSlider"
-                        Grid.Column="1"
-                        Minimum="0"
-                        Maximum="100"
-                        Value="50" />
+                <tc:ThemeSlider x:Name="xSlider"
+                                Grid.Column="1"
+                                Minimum="0"
+                                Maximum="100"
+                                Value="50"
+                                AccentColor="{DynamicResource Theme.Colors.Accent}"
+                                UnfilledTrackColor="{DynamicResource Theme.Colors.Border}" />
                 <Label x:Name="xValue"
                        Grid.Column="2"
                        WidthRequest="46"
@@ -142,11 +147,13 @@
                        FontSize="10"
                        TextColor="{DynamicResource Theme.Colors.Text}"
                        VerticalOptions="Center" />
-                <Slider x:Name="ySlider"
-                        Grid.Column="1"
-                        Minimum="0"
-                        Maximum="100"
-                        Value="50" />
+                <tc:ThemeSlider x:Name="ySlider"
+                                Grid.Column="1"
+                                Minimum="0"
+                                Maximum="100"
+                                Value="50"
+                                AccentColor="{DynamicResource Theme.Colors.Accent}"
+                                UnfilledTrackColor="{DynamicResource Theme.Colors.Border}" />
                 <Label x:Name="yValue"
                        Grid.Column="2"
                        WidthRequest="46"
