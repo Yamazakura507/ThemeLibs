@@ -388,7 +388,7 @@ public partial class SettingsHomePage : ThemePage
             ShellContent? first = Shell.Current.Items
                 .OfType<ShellItem>()
                 .SelectMany(item => item.Items)
-                .OfType<ShellContent>()
+                .SelectMany(section => section.Items)
                 .FirstOrDefault();
 
             if (first is not null) await Shell.Current.GoToAsync($"//{first.Route}");
