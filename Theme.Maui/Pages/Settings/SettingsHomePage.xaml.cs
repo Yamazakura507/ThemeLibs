@@ -154,12 +154,16 @@ public partial class SettingsHomePage : ThemePage
         Grid.SetColumn(CollapseSidebarButton, compactNavigation ? 0 : 1);
         Grid.SetColumnSpan(CollapseSidebarButton, compactNavigation ? 2 : 1);
 
-        HomeButton.Text = compactNavigation ? "\u2302" : "\u041D\u0430 \u0433\u043B\u0430\u0432\u043D\u0443\u044E";
-        HomeButton.WidthRequest = compactNavigation ? 36 : -1;
+        HomeLabel.IsVisible = !compactNavigation;
+        HomeIcon.WidthRequest = compactNavigation ? 18 : 16;
+        HomeIcon.HeightRequest = compactNavigation ? 18 : 16;
+        HomeButton.WidthRequest = compactNavigation ? 40 : -1;
         HomeButton.HeightRequest = compactNavigation ? 36 : 42;
-        HomeButton.FontSize = compactNavigation ? 18 : 12;
-        HomeButton.CornerRadius = compactNavigation ? 10 : 12;
-        HomeButton.Padding = compactNavigation ? new Thickness(2) : new Thickness(10, 5);
+        HomeButton.Padding = compactNavigation ? new Thickness(11) : new Thickness(12, 0);
+        HomeButton.StrokeShape = new RoundRectangle
+        {
+            CornerRadius = compactNavigation ? 10 : 12
+        };
         double panelWidth = compactNavigation ? 58d : 232d;
         NavigationPanel.WidthRequest = panelWidth;
         NavigationPanel.MinimumWidthRequest = panelWidth;
@@ -215,16 +219,20 @@ public partial class SettingsHomePage : ThemePage
             Grid.SetColumn(CollapseSidebarButton, compactAmount >= 0.5d ? 0 : 1);
             Grid.SetColumnSpan(CollapseSidebarButton, compactAmount >= 0.5d ? 2 : 1);
 
-            HomeButton.Text = compactAmount >= 0.55d ? "\u2302" : "\u041D\u0430 \u0433\u043B\u0430\u0432\u043D\u0443\u044E";
+            HomeLabel.IsVisible = compactAmount < 0.55d;
+            HomeIcon.WidthRequest = Lerp(16d, 18d, compactAmount);
+            HomeIcon.HeightRequest = Lerp(16d, 18d, compactAmount);
             HomeButton.WidthRequest = compactAmount >= 0.999d
-                ? 36d
+                ? 40d
                 : compactAmount <= 0.001d
                     ? -1d
-                    : Lerp(208d, 36d, compactAmount);
+                    : Lerp(206d, 40d, compactAmount);
             HomeButton.HeightRequest = Lerp(42d, 36d, compactAmount);
-            HomeButton.FontSize = Lerp(12d, 18d, compactAmount);
-            HomeButton.CornerRadius = (int)Math.Round(Lerp(12d, 10d, compactAmount));
-            HomeButton.Padding = new Thickness(Lerp(10d, 2d, compactAmount), Lerp(5d, 2d, compactAmount));
+            HomeButton.Padding = new Thickness(Lerp(12d, 11d, compactAmount), 0);
+            HomeButton.StrokeShape = new RoundRectangle
+            {
+                CornerRadius = Lerp(12d, 10d, compactAmount)
+            };
 
             UpdateNavigationItems(compactAmount);
         }, 0d, 1d);
@@ -357,5 +365,37 @@ public partial class SettingsHomePage : ThemePage
         }
     }
 
-    private async void OnHomeClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync("//MainPage");
+    /// <summary>
+    /// Returns to the previous screen of the client.
+    /// </summary>
+    /// <remarks>
+    /// The route of the main page of the client is not known to the library, so the navigation
+    /// returns to the previous screen and falls back to the first section of the shell.
+    /// </remarks>
+    private async void OnHomeClicked(object? sender, EventArgs e)
+    {
+        try
+        {
+            if (Shell.Current is null) return;
+
+            if (Shell.Current.Navigation.NavigationStack.Count > 1)
+            {
+                await Shell.Current.GoToAsync("..");
+
+                return;
+            }
+
+            ShellContent? first = Shell.Current.Items
+                .OfType<ShellItem>()
+                .SelectMany(item => item.Items)
+                .OfType<ShellContent>()
+                .FirstOrDefault();
+
+            if (first is not null) await Shell.Current.GoToAsync($"//{first.Route}");
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine($"Theme settings back navigation: {exception.Message}");
+        }
+    }
 }

@@ -46,11 +46,27 @@
                 <BoxView Grid.Row="1" HeightRequest="1"
                          Color="{DynamicResource Theme.Colors.Border}" />
                 <VerticalStackLayout x:Name="NavigationItems" Grid.Row="2" Spacing="7" />
-                <Button x:Name="HomeButton" Grid.Row="3" Text="← На главную"
-                        Clicked="OnHomeClicked"
-                        Background="{DynamicResource Theme.Brushes.SurfaceElevated}"
-                        TextColor="{DynamicResource Theme.Colors.Text}" FontSize="12"
-                        CornerRadius="12" HeightRequest="36" />
+                <Border x:Name="HomeButton" Grid.Row="3" HeightRequest="42"
+                        Padding="12,0" StrokeThickness="0" StrokeShape="RoundRectangle 12"
+                        Background="{DynamicResource Theme.Brushes.SurfaceElevated}">
+                    <Grid>
+                        <HorizontalStackLayout x:Name="HomeContent" Spacing="8"
+                                               VerticalOptions="Center">
+                            <controls:SettingsIconView x:Name="HomeIcon"
+                                                       IconName="back"
+                                                       WidthRequest="16" HeightRequest="16"
+                                                       IconColor="{DynamicResource Theme.Colors.Text}" />
+                            <Label x:Name="HomeLabel" Text="Назад" FontSize="12"
+                                   VerticalOptions="Center"
+                                   TextColor="{DynamicResource Theme.Colors.Text}" />
+                        </HorizontalStackLayout>
+                        <Button Text="" BackgroundColor="Transparent" BorderWidth="0"
+                                CornerRadius="0" Padding="0"
+                                AutomationId="theme-back"
+                                HorizontalOptions="Fill" VerticalOptions="Fill"
+                                Clicked="OnHomeClicked" />
+                    </Grid>
+                </Border>
                 <BoxView x:Name="CandyStripe" Grid.Row="0" Grid.RowSpan="4"
                          WidthRequest="34" HeightRequest="2"
                          HorizontalOptions="Center" VerticalOptions="Start"

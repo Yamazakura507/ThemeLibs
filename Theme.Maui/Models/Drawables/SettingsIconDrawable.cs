@@ -359,6 +359,11 @@ namespace Theme.Maui.Models.Drawables
                     canvas.DrawCircle(12, 12, 8);
                     canvas.DrawCircle(12, 12, 4);
                     break;
+                case "back":
+                    canvas.DrawLine(20, 12, 5, 12);
+                    canvas.DrawLine(11, 6, 5, 12);
+                    canvas.DrawLine(11, 18, 5, 12);
+                    break;
                 default:
                     canvas.DrawRoundedRectangle(4, 4, 16, 16, 3);
                     canvas.DrawLine(7, 12, 17, 12);
