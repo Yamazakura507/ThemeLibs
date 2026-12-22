@@ -88,6 +88,8 @@ public partial class ThemePage : ContentPage
         PropertyChanged += OnPagePropertyChanged;
 
         themedShell.SetPageTitle(Title);
+
+        if (SuppressThemeMedia) themedShell.UseExternalBackground();
     }
 
     /// <summary>
@@ -101,8 +103,18 @@ public partial class ThemePage : ContentPage
         ThemeProfile saved = ThemeSettingsStore.Shared.CurrentTheme;
         bool profileChanged = Theme != saved;
 
-        if (profileChanged) Theme = saved;
-        else if (!SuppressThemeMedia) _ = themedShell.ApplyThemeAsync(Theme);
+        if (SuppressThemeMedia)
+        {
+            themedShell.UseExternalBackground();
+        }
+        else if (profileChanged)
+        {
+            Theme = saved;
+        }
+        else
+        {
+            _ = themedShell.ApplyThemeAsync(Theme);
+        }
 
         themedShell.SetHeaderVisible(ShowHeader);
 
@@ -125,7 +137,14 @@ public partial class ThemePage : ContentPage
     {
         ThemePage page = (ThemePage)bindable;
 
-        if (!page.SuppressThemeMedia && page.isPageAppearing && newValue is ThemeProfile profile) _ = page.themedShell.ApplyThemeAsync(profile);
+        if (page.SuppressThemeMedia)
+        {
+            page.themedShell.UseExternalBackground();
+        }
+        else if (page.isPageAppearing && newValue is ThemeProfile profile)
+        {
+            _ = page.themedShell.ApplyThemeAsync(profile);
+        }
     }
 
     private static void OnShowHeaderChanged(BindableObject bindable, object oldValue, object newValue)
@@ -156,6 +175,18 @@ public partial class ThemePage : ContentPage
     /// </summary>
     public void SetAudioVisualization(AudioTrackMetadata? track, AudioSpectrumTrack? spectrum, TimeSpan position, bool isPlaying) =>
         themedShell.SetAudioVisualization(track, spectrum, position, isPlaying);
+
+    /// <summary>
+    /// Places the supplied application-owned backdrop directly behind this page's content.
+    /// </summary>
+    public void SetExternalBackground(View? background)
+    {
+        themedShell.SetExternalBackground(background);
+        BackgroundColor = Colors.Transparent;
+
+        if (background is null && isPageAppearing && !SuppressThemeMedia)
+            _ = themedShell.ApplyThemeAsync(Theme);
+    }
 
     /// <summary>
     /// Applies the supplied theme profile to the page background and media layer.

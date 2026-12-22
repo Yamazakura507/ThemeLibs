@@ -25,6 +25,7 @@ public partial class ThemePageShell : ContentView
     private string audioSourceKind = "none";
     private bool youtubeAudioReady;
     private bool pendingYoutubePlayback;
+    private View? externalBackgroundLayer;
 
     /// <summary>
     /// Gets or sets the suppress background audio playback.
@@ -76,6 +77,83 @@ public partial class ThemePageShell : ContentView
     {
         get => PageContent.Content;
         set => PageContent.Content = value;
+    }
+
+    /// <summary>
+    /// Places an application-owned background directly inside the page's root visual tree.
+    /// This keeps the background below every Theme.Maui layer and the page content.
+    /// </summary>
+    public void SetExternalBackground(View? background)
+    {
+        if (!ReferenceEquals(externalBackgroundLayer, background))
+        {
+            if (externalBackgroundLayer is not null)
+                Root.Children.Remove(externalBackgroundLayer);
+
+            externalBackgroundLayer = background;
+
+            if (externalBackgroundLayer is not null)
+            {
+                externalBackgroundLayer.InputTransparent = true;
+                Root.Children.Insert(0, externalBackgroundLayer);
+            }
+        }
+
+        UseExternalBackground();
+    }
+
+    /// <summary>
+    /// Clears theme-owned media layers and makes the hosting page's background transparent.
+    /// </summary>
+    public void UseExternalBackground()
+    {
+        BackgroundColor = Colors.Transparent;
+        Root.BackgroundColor = Colors.Transparent;
+
+        Interlocked.Increment(ref themeApplyGeneration);
+        ThemeAppearanceResolver.CancelPending();
+        EffectsLayer.CancelPendingProfile();
+
+        try
+        {
+            sourceCts?.Cancel();
+        }
+        catch (ObjectDisposedException) { }
+
+        sourceLoadPending = false;
+        StopLivePaletteTimer();
+
+        AudioPlayer.Stop();
+        AudioPlayer.IsVisible = false;
+        audioSourceKind = "none";
+        pendingYoutubePlayback = false;
+        youtubeAudioReady = false;
+
+        AudioMediaSource.IsPlaying = false;
+        AudioMediaSource.Source = null;
+        AudioMediaSource.IsVisible = false;
+        YouTubeAudioSource.Source = null;
+        YouTubeAudioSource.IsVisible = false;
+
+        BackgroundImage.Source = null;
+        BackgroundImage.IsVisible = false;
+        BackgroundVideo.IsPlaying = false;
+        BackgroundVideo.Source = null;
+        BackgroundVideo.IsVisible = false;
+        YouTubeBackground.Source = null;
+        YouTubeBackground.IsVisible = false;
+
+        visualizationTrack = null;
+        visualizationSpectrum = null;
+        AudioVisualizer.SetTrack(null);
+        AudioVisualizer.SetSpectrum(null);
+        AudioVisualizer.IsVisible = false;
+
+        EffectsLayer.SetProfile(ThemeProfile.Default);
+        EffectsLayer.IsVisible = false;
+        ThemeOverlay.Opacity = 0;
+        currentTheme = ThemeProfile.Default;
+        hasAppliedTheme = false;
     }
 
     /// <summary>
@@ -189,6 +267,7 @@ public partial class ThemePageShell : ContentView
             || cancellationToken.IsCancellationRequested) return;
 
         ThemeOverlay.Opacity = currentTheme.OverlayOpacity;
+        EffectsLayer.IsVisible = true;
 
         if (isInteractiveGradientEdit)
         {
